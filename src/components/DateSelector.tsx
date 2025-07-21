@@ -1,11 +1,11 @@
 import React from 'react';
-import { format, addDays, isSameDay } from 'date-fns';
-import { ru } from 'date-fns/locale'; // Импортируем русскую локаль
+import { format, addDays, isSameDay, differenceInDays } from 'date-fns';
+import { ru } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { CalendarIcon } from 'lucide-react'; // Для иконки календаря
+import { CalendarIcon } from 'lucide-react';
 
 interface DateSelectorProps {
   selectedDate: Date;
@@ -13,34 +13,49 @@ interface DateSelectorProps {
 }
 
 const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate }) => {
+  const today = new Date(); // Определяем 'сегодня' один раз для консистентности
+
   const dates = [];
   // Генерируем даты: 2 дня до, текущий день, 2 дня после
-  for (let i = -2; i <= 2; i++) { // Изменено с -7 до 7 на -2 до 2
-    dates.push(addDays(new Date(), i)); // Используем new Date() для генерации относительно сегодняшнего дня
+  for (let i = -2; i <= 2; i++) {
+    dates.push(addDays(today, i));
   }
 
   return (
     <div className="flex flex-col items-center w-full">
-      {/* Горизонтальный скроллируемый список дат */}
-      <div className="flex overflow-x-auto pb-2 space-x-2 w-full justify-center md:justify-start no-scrollbar">
-        {dates.map((date) => (
-          <Button
-            key={date.toISOString()}
-            variant={isSameDay(date, selectedDate) ? 'default' : 'outline'}
-            onClick={() => onSelectDate(date)}
-            className={cn(
-              "flex-shrink-0 px-4 py-2 rounded-full flex flex-col items-center justify-center",
-              isSameDay(date, selectedDate) ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white text-gray-800 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-            )}
-          >
-            <span className="block text-sm font-medium">
-              {format(date, 'dd MMM', { locale: ru })}
-            </span>
-            <span className="block text-xs">
-              {isSameDay(date, new Date()) ? 'Сегодня' : format(date, 'EEE', { locale: ru })}
-            </span>
-          </Button>
-        ))}
+      {/* Горизонтальная лента дат */}
+      <div className="flex overflow-x-auto w-full justify-center md:justify-start no-scrollbar border-y border-gray-200 dark:border-gray-700">
+        {dates.map((date) => {
+          const diff = Math.abs(differenceInDays(date, selectedDate));
+          let opacityClass = 'opacity-100';
+          if (diff === 1) {
+            opacityClass = 'opacity-70';
+          } else if (diff === 2) {
+            opacityClass = 'opacity-50';
+          }
+
+          return (
+            <div
+              key={date.toISOString()}
+              onClick={() => onSelectDate(date)}
+              className={cn(
+                "flex-shrink-0 flex flex-col items-center justify-center py-3 cursor-pointer transition-opacity duration-200",
+                "w-1/5 min-w-[80px]", // Фиксированная ширина для каждого элемента даты
+                isSameDay(date, selectedDate)
+                  ? "bg-blue-600 text-white"
+                  : "bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200",
+                opacityClass
+              )}
+            >
+              <span className="block text-sm font-medium">
+                {format(date, 'dd MMM', { locale: ru })}
+              </span>
+              <span className="block text-xs">
+                {isSameDay(date, today) ? 'Сегодня' : format(date, 'EEE', { locale: ru })}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       {/* Кнопка для открытия календаря в Popover */}
