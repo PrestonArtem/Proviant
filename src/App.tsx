@@ -3,13 +3,12 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Kitchen from "./pages/Kitchen";
+import Kitchen from "./pages/Kitchen"; // Импортируем Kitchen
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import ProfilePage from "./pages/Profile";
-import MasterItemsPage from "./pages/MasterItemsPage"; // Импортируем новую страницу
 import { SessionProvider } from "./components/SessionProvider";
-import AuthenticatedLayout from "./components/AuthenticatedLayout";
+import AuthenticatedLayout from "./components/AuthenticatedLayout"; // Импортируем AuthenticatedLayout
 
 const queryClient = new QueryClient();
 
@@ -26,7 +25,6 @@ const App = () => (
             <Route element={<AuthenticatedLayout />}>
               <Route path="/" element={<Kitchen />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/master-items" element={<MasterItemsPage />} /> {/* Новый маршрут */}
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
