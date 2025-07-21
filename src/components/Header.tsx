@@ -6,7 +6,7 @@ import { useSession } from '@/components/SessionProvider';
 
 const Header = () => {
   const navigate = useNavigate();
-  const { session, profile } = useSession(); // Получаем профиль
+  const { session } = useSession();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -26,11 +26,6 @@ const Header = () => {
         <Link to="/profile" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
           Профиль
         </Link>
-        {profile?.role === 'admin' && ( // Показываем ссылку только для администраторов
-          <Link to="/admin/master-items" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Админ
-          </Link>
-        )}
       </nav>
       <Button onClick={handleLogout} variant="outline">
         Выйти
