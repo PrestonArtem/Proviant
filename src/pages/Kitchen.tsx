@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useSession } from "@/components/SessionProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import RequestForm from "@/components/RequestForm";
+import RequestInputTable from "@/components/RequestInputTable"; // Импортируем новый компонент
 import WriteOffForm from "@/components/WriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
-import DateSelector from "@/components/DateSelector"; // Импортируем новый компонент
+import DateSelector from "@/components/DateSelector";
 
 const Kitchen = () => {
   const { session } = useSession();
@@ -44,18 +44,17 @@ const Kitchen = () => {
         <div className="flex flex-col md:flex-row gap-8 w-full">
           <div className="md:w-1/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4 flex flex-col items-center">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Выберите дату</h2>
-            {/* Используем новый компонент DateSelector */}
             <DateSelector selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           </div>
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="requests">Заявки</TabsTrigger>
+                <TabsTrigger value="requests">Заявка</TabsTrigger> {/* Изменено на "Заявка" */}
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
-                <RequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
+                <RequestInputTable selectedDate={selectedDate} onSuccess={handleFormSuccess} /> {/* Используем новый компонент */}
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
