@@ -10,9 +10,9 @@ const AuthenticatedLayout = () => {
     return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
   }
 
-  if (!session) {
-    return null; // SessionProvider's useEffect будет обрабатывать перенаправление на страницу входа
-  }
+  // SessionProvider's useEffect будет обрабатывать перенаправление на страницу входа,
+  // поэтому AuthenticatedLayout не должен возвращать null здесь.
+  // Если сессии нет, SessionProvider уже перенаправит пользователя.
 
   return (
     <>
