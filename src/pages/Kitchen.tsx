@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useSession } from "@/components/SessionProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar } from "@/components/ui/calendar";
 import RequestForm from "@/components/RequestForm";
 import WriteOffForm from "@/components/WriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
+import DateSelector from "@/components/DateSelector"; // Импортируем новый компонент
 
 const Kitchen = () => {
   const { session } = useSession();
@@ -26,7 +26,7 @@ const Kitchen = () => {
 
   return (
     <div
-      className="relative min-h-screen flex flex-col items-center justify-start bg-cover bg-center bg-repeat p-4 pt-20" // Добавляем отступ сверху
+      className="relative min-h-screen flex flex-col items-center justify-start bg-cover bg-center bg-repeat p-4 pt-20"
       style={{ backgroundImage: `url('${kitchenPatternSvg}')`, backgroundRepeat: 'repeat' }}
     >
       {/* Полупрозрачный оверлей для лучшей читаемости текста */}
@@ -44,12 +44,8 @@ const Kitchen = () => {
         <div className="flex flex-col md:flex-row gap-8 w-full">
           <div className="md:w-1/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4 flex flex-col items-center">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Выберите дату</h2>
-            <Calendar
-              mode="single"
-              selected={selectedDate}
-              onSelect={(date) => date && setSelectedDate(date)}
-              className="rounded-md border shadow"
-            />
+            {/* Используем новый компонент DateSelector */}
+            <DateSelector selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           </div>
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
