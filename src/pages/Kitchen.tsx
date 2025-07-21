@@ -51,7 +51,7 @@ const Kitchen = () => {
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="requests">Заявки</TabsTrigger>
+                <TabsTrigger value="requests">Заявка</TabsTrigger> {/* Изменено на "Заявка" */}
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
