@@ -7,7 +7,6 @@ import WriteOffForm from "@/components/WriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
 import DateSelector from "@/components/DateSelector";
-import MasterItemsList from "@/components/MasterItemsList"; // Импортируем новый компонент
 
 const Kitchen = () => {
   const { session } = useSession();
@@ -50,16 +49,11 @@ const Kitchen = () => {
           </div>
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
-            <Tabs defaultValue="items" className="w-full"> {/* Изменено defaultValue на 'items' */}
-              <TabsList className="grid w-full grid-cols-3"> {/* Изменено grid-cols-2 на grid-cols-3 */}
-                <TabsTrigger value="items">Товары</TabsTrigger> {/* Новая вкладка */}
+            <Tabs defaultValue="requests" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="requests">Заявки</TabsTrigger>
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
               </TabsList>
-              <TabsContent value="items" className="mt-4 space-y-6"> {/* Контент для новой вкладки */}
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Список товаров</h3>
-                <MasterItemsList />
-              </TabsContent>
               <TabsContent value="requests" className="mt-4 space-y-6">
                 <RequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
