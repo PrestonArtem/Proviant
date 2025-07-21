@@ -7,16 +7,21 @@ import { toast } from 'sonner';
 interface Request {
   id: string;
   created_at: string;
-  item_name: string;
+  master_item_id: string; // Теперь это ID
+  item_name: string; // Будет получено через join
   quantity: number;
-  unit: string;
+  unit: string; // Будет получено через join
   status: string;
   request_date: string;
+  profiles: {
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
 }
 
 interface RequestsTableProps {
   selectedDate: Date;
-  refreshTrigger: number; // Для принудительного обновления
+  refreshTrigger: number;
 }
 
 const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrigger }) => {
@@ -35,7 +40,15 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
       const formattedDate = selectedDate.toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('requests')
-        .select('*')
+        .select(`
+          id,
+          created_at,
+          quantity,
+          status,
+          request_date,
+          master_items (item_name, unit),
+          profiles (first_name, last_name)
+        `)
         .eq('user_id', session.user.id)
         .eq('request_date', formattedDate)
         .order('created_at', { ascending: false });
@@ -45,7 +58,13 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
         toast.error('Ошибка при загрузке заявок: ' + error.message);
         setRequests([]);
       } else {
-        setRequests(data || []);
+        // Маппинг данных для удобства
+        const formattedRequests = data.map(req => ({
+          ...req,
+          item_name: req.master_items?.item_name || 'Неизвестно',
+          unit: req.master_items?.unit || 'Неизвестно',
+        })) as Request[];
+        setRequests(formattedRequests);
       }
       setLoading(false);
     };
@@ -70,6 +89,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
               <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
+              <TableHead className="text-gray-900 dark:text-white">Пользователь</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -80,6 +100,9 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.status}</TableCell>
+                <TableCell className="text-gray-800 dark:text-gray-200 opacity-60">
+                  {request.profiles ? `${request.profiles.first_name || ''} ${request.profiles.last_name || ''}`.trim() : 'Неизвестно'}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
