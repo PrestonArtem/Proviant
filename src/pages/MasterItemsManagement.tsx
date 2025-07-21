@@ -17,23 +17,21 @@ interface MasterItem {
 }
 
 const MasterItemsManagement = () => {
-  const { profile, isLoading: isSessionLoading } = useSession(); // Получаем состояние загрузки сессии
+  const { profile } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
-  const [loading, setLoading] = useState(true); // Это состояние для загрузки данных master_items
+  const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [currentItem, setCurrentItem] = useState<MasterItem | null>(null);
   const [itemName, setItemName] = useState('');
   const [unit, setUnit] = useState('');
 
   useEffect(() => {
-    if (!isSessionLoading) { // Загружаем master_items только после завершения загрузки сессии
-      if (profile?.role === 'admin') {
-        fetchMasterItems();
-      } else {
-        setLoading(false); // Если не админ, прекращаем загрузку master_items
-      }
+    if (profile?.role === 'admin') {
+      fetchMasterItems();
+    } else if (profile) {
+      setLoading(false); // Not an admin, stop loading
     }
-  }, [profile, isSessionLoading]); // Зависим от состояния загрузки сессии
+  }, [profile]);
 
   const fetchMasterItems = async () => {
     setLoading(true);
@@ -125,7 +123,7 @@ const MasterItemsManagement = () => {
     setIsDialogOpen(true);
   };
 
-  if (isSessionLoading) { // Обрабатываем загрузку сессии в первую очередь
+  if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка...</div>;
   }
 
@@ -139,10 +137,6 @@ const MasterItemsManagement = () => {
         <MadeWithDyad />
       </div>
     );
-  }
-
-  if (loading) { // Это состояние загрузки для данных master_items
-    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка товаров...</div>;
   }
 
   return (

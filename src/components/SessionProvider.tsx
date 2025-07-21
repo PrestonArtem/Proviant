@@ -7,13 +7,12 @@ interface UserProfile {
   id: string;
   first_name: string | null;
   last_name: string | null;
-  role: string;
+  role: string; // Добавляем роль
 }
 
 interface SessionContextType {
   session: Session | null;
-  profile: UserProfile | null;
-  isLoading: boolean; // Добавляем состояние загрузки в контекст
+  profile: UserProfile | null; // Добавляем профиль пользователя
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -21,7 +20,7 @@ const SessionContext = createContext<SessionContextType | undefined>(undefined);
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true); // Переименовано для ясности
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -54,7 +53,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           navigate('/login');
         }
       }
-      setIsLoading(false); // Завершаем загрузку после обработки состояния аутентификации
+      setLoading(false);
     });
 
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
@@ -69,16 +68,18 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           navigate('/login');
         }
       }
-      setIsLoading(false); // Завершаем загрузку после получения начальной сессии
+      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, [navigate, location.pathname]);
 
-  // Всегда рендерим провайдер, даже во время загрузки.
-  // Компоненты-потребители будут проверять isLoading из контекста.
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
+  }
+
   return (
-    <SessionContext.Provider value={{ session, profile, isLoading }}>
+    <SessionContext.Provider value={{ session, profile }}>
       {children}
     </SessionContext.Provider>
   );
