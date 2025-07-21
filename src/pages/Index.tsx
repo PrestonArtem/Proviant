@@ -1,17 +1,22 @@
 import { MadeWithDyad } from "@/components/made-with-dyad";
-import { useSession } from "@/components/SessionProvider"; // Импортируем useSession
-import { Button } from "@/components/ui/button"; // Импортируем компонент Button
-import { supabase } from "@/integrations/supabase/client"; // Импортируем supabase клиент
+import { useSession } from "@/components/SessionProvider";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom"; // Импортируем useNavigate
 
 const Index = () => {
   const { session } = useSession();
+  const navigate = useNavigate(); // Инициализируем useNavigate
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
   };
 
+  const handleGoToProfile = () => {
+    navigate('/profile'); // Переход на страницу профиля
+  };
+
   if (!session) {
-    // SessionProvider уже перенаправит на /login, но это для ясности
     return null;
   }
 
@@ -22,9 +27,14 @@ const Index = () => {
         <p className="text-xl text-gray-600 dark:text-gray-400 mb-6">
           Вы успешно вошли в систему.
         </p>
-        <Button onClick={handleLogout} className="mt-4">
-          Выйти
-        </Button>
+        <div className="flex space-x-4 justify-center">
+          <Button onClick={handleGoToProfile}>
+            Мой профиль
+          </Button>
+          <Button onClick={handleLogout} variant="outline">
+            Выйти
+          </Button>
+        </div>
       </div>
       <MadeWithDyad />
     </div>
