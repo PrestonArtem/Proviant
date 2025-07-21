@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,17 +10,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-// Определение типа для мастер-элементов
-interface MasterItem {
-  id: string;
-  item_name: string;
-  unit: string;
-}
-
 const requestSchema = z.object({
   item_name: z.string().min(1, 'Название товара обязательно'),
   quantity: z.string().regex(/^\d+(\.\d+)?$/, 'Количество должно быть числом').transform(Number),
-  unit: z.string(), // Единица измерения теперь не требует min(1), так как она будет заполняться автоматически
+  unit: z.string().min(1, 'Единица измерения обязательна'),
 });
 
 type RequestFormValues = z.infer<typeof requestSchema>;
@@ -32,46 +25,10 @@ interface RequestFormProps {
 
 const RequestForm: React.FC<RequestFormProps> = ({ selectedDate, onSuccess }) => {
   const { session } = useSession();
-  const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
-  const { register, handleSubmit, reset, formState: { errors }, setValue, watch } = useForm<RequestFormValues>({
+  const { register, handleSubmit, reset, formState: { errors }, setValue } = useForm<RequestFormValues>({
     resolver: zodResolver(requestSchema),
-    defaultValues: {
-      item_name: '',
-      quantity: 0,
-      unit: '',
-    }
   });
   const [loading, setLoading] = useState(false);
-
-  const selectedItemName = watch('item_name');
-
-  useEffect(() => {
-    const fetchMasterItems = async () => {
-      const { data, error } = await supabase
-        .from('master_items')
-        .select('id, item_name, unit')
-        .order('item_name', { ascending: true });
-
-      if (error) {
-        console.error('Ошибка при загрузке мастер-элементов:', error);
-        toast.error('Ошибка при загрузке списка товаров.');
-      } else {
-        setMasterItems(data || []);
-      }
-    };
-    fetchMasterItems();
-  }, []);
-
-  useEffect(() => {
-    if (selectedItemName) {
-      const item = masterItems.find(i => i.item_name === selectedItemName);
-      if (item) {
-        setValue('unit', item.unit);
-      }
-    } else {
-      setValue('unit', ''); // Очистить единицу измерения, если товар не выбран
-    }
-  }, [selectedItemName, masterItems, setValue]);
 
   const onSubmit = async (data: RequestFormValues) => {
     if (!session?.user) {
@@ -93,7 +50,7 @@ const RequestForm: React.FC<RequestFormProps> = ({ selectedDate, onSuccess }) =>
       toast.error('Ошибка при добавлении заявки: ' + error.message);
     } else {
       toast.success('Заявка успешно добавлена!');
-      reset({ item_name: '', quantity: 0, unit: '' }); // Сброс формы после успешной отправки
+      reset();
       onSuccess(); // Обновить список заявок
     }
     setLoading(false);
@@ -104,18 +61,7 @@ const RequestForm: React.FC<RequestFormProps> = ({ selectedDate, onSuccess }) =>
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Добавить новую заявку</h3>
       <div>
         <Label htmlFor="item_name">Название товара</Label>
-        <Select onValueChange={(value) => setValue('item_name', value)} value={selectedItemName}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Выберите товар" />
-          </SelectTrigger>
-          <SelectContent>
-            {masterItems.map((item) => (
-              <SelectItem key={item.id} value={item.item_name}>
-                {item.item_name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Input id="item_name" {...register('item_name')} />
         {errors.item_name && <p className="text-red-500 text-sm">{errors.item_name.message}</p>}
       </div>
       <div>
@@ -125,7 +71,17 @@ const RequestForm: React.FC<RequestFormProps> = ({ selectedDate, onSuccess }) =>
       </div>
       <div>
         <Label htmlFor="unit">Единица измерения</Label>
-        <Input id="unit" value={watch('unit')} readOnly className="bg-gray-100 dark:bg-gray-700 cursor-not-allowed" />
+        <Select onValueChange={(value) => setValue('unit', value)} defaultValue="">
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Выберите единицу" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="кг">кг</SelectItem>
+            <SelectItem value="шт">шт</SelectItem>
+            <SelectItem value="л">л</SelectItem>
+            <SelectItem value="уп">уп</SelectItem>
+          </SelectContent>
+        </Select>
         {errors.unit && <p className="text-red-500 text-sm">{errors.unit.message}</p>}
       </div>
       <Button type="submit" disabled={loading} className="w-full">
