@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useSession } from "@/components/SessionProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import RequestForm from "@/components/RequestForm";
+import MasterRequestForm from "@/components/MasterRequestForm"; // Импортируем новый компонент
 import WriteOffForm from "@/components/WriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
-import DateSelector from "@/components/DateSelector"; // Импортируем новый компонент
+import DateSelector from "@/components/DateSelector";
 
 const Kitchen = () => {
   const { session } = useSession();
@@ -51,11 +51,11 @@ const Kitchen = () => {
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="requests">Заявки</TabsTrigger>
+                <TabsTrigger value="requests">Заявка</TabsTrigger> {/* Изменено на "Заявка" */}
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
-                <RequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
+                <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} /> {/* Используем новый компонент */}
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
