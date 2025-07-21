@@ -3,6 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface Request {
   id: string;
@@ -53,6 +66,25 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     fetchRequests();
   }, [session, selectedDate, refreshTrigger]);
 
+  const handleDeleteRequest = async (requestId: string) => {
+    setLoading(true);
+    const { error } = await supabase
+      .from('requests')
+      .delete()
+      .eq('id', requestId)
+      .eq('user_id', session?.user?.id); // Дополнительная проверка, чтобы пользователь мог удалить только свои заявки
+
+    if (error) {
+      console.error('Ошибка при удалении заявки:', error);
+      toast.error('Ошибка при удалении заявки: ' + error.message);
+    } else {
+      toast.success('Заявка успешно удалена!');
+      // Обновляем список заявок, фильтруя удаленную
+      setRequests(prevRequests => prevRequests.filter(req => req.id !== requestId));
+    }
+    setLoading(false);
+  };
+
   if (loading) {
     return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка заявок...</div>;
   }
@@ -70,6 +102,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
               <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
+              <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -80,6 +113,27 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.status}</TableCell>
+                <TableCell>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" size="sm" className="h-8 w-8 p-0">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Вы уверены?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Это действие нельзя отменить. Вы действительно хотите удалить заявку на "{request.item_name}"?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Отмена</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDeleteRequest(request.id)}>Удалить</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
