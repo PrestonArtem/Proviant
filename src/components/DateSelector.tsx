@@ -27,11 +27,11 @@ const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate 
       <div className="flex overflow-x-auto w-full justify-center md:justify-start no-scrollbar border-y border-gray-200 dark:border-gray-700">
         {dates.map((date) => {
           const diff = Math.abs(differenceInDays(date, selectedDate));
-          let opacityClass = 'opacity-100';
+          let opacityClass = 'opacity-100'; // По умолчанию 0% прозрачности (полностью непрозрачная)
           if (diff === 1) {
-            opacityClass = 'opacity-70';
+            opacityClass = 'opacity-50'; // 50% прозрачности
           } else if (diff === 2) {
-            opacityClass = 'opacity-50';
+            opacityClass = 'opacity-30'; // 70% прозрачности (крайние)
           }
 
           return (
