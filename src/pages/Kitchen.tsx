@@ -2,16 +2,20 @@ import React, { useState } from 'react';
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useSession } from "@/components/SessionProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import RequestForm from "@/components/RequestForm";
+import RequestInputTable from "@/components/RequestInputTable"; // Импортируем новый компонент
 import WriteOffForm from "@/components/WriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
-import DateSelector from "@/components/DateSelector"; // Импортируем новый компонент
+import DateSelector from "@/components/DateSelector";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import MasterItemManager from "@/components/MasterItemManager"; // Импортируем новый компонент
 
 const Kitchen = () => {
   const { session } = useSession();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [refreshTrigger, setRefreshTrigger] = useState(0); // Для принудительного обновления таблиц
+  const [isMasterItemManagerOpen, setIsMasterItemManagerOpen] = useState(false);
 
   if (!session) {
     return null; // SessionProvider will handle redirection
@@ -19,6 +23,12 @@ const Kitchen = () => {
 
   const handleFormSuccess = () => {
     setRefreshTrigger(prev => prev + 1); // Увеличиваем триггер для обновления таблиц
+  };
+
+  const handleMasterItemAdded = () => {
+    // Если нужно обновить что-то после добавления мастер-элемента, можно сделать это здесь
+    // Например, обновить список товаров в RequestInputTable, если он кэшируется
+    // Для простоты, RequestInputTable сам перезагрузит список при монтировании или при изменении
   };
 
   // SVG-паттерн с контурами ножа и помидора на белом фоне, уменьшенный размер
@@ -46,16 +56,29 @@ const Kitchen = () => {
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Выберите дату</h2>
             {/* Используем новый компонент DateSelector */}
             <DateSelector selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+            <Dialog open={isMasterItemManagerOpen} onOpenChange={setIsMasterItemManagerOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="mt-4 w-full">
+                  Управление товарами
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Управление справочником товаров</DialogTitle>
+                </DialogHeader>
+                <MasterItemManager onItemAdded={handleMasterItemAdded} />
+              </DialogContent>
+            </Dialog>
           </div>
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="requests">Заявки</TabsTrigger>
+                <TabsTrigger value="requests">Заявка</TabsTrigger> {/* Переименовано */}
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
-                <RequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
+                <RequestInputTable selectedDate={selectedDate} onSuccess={handleFormSuccess} /> {/* Новый компонент */}
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
