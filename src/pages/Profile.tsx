@@ -14,16 +14,16 @@ interface Profile {
 }
 
 const ProfilePage = () => {
-  const { session } = useSession();
+  const { session, isLoading: isSessionLoading } = useSession(); // Получаем состояние загрузки сессии
   const [profile, setProfile] = useState<Profile | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // Это состояние для загрузки данных профиля
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      if (session?.user) {
-        setLoading(true);
+    if (!isSessionLoading && session?.user) { // Загружаем профиль только после завершения загрузки сессии и при наличии пользователя
+      setLoading(true);
+      const fetchProfile = async () => {
         const { data, error } = await supabase
           .from('profiles')
           .select('first_name, last_name')
@@ -39,11 +39,12 @@ const ProfilePage = () => {
           setLastName(data.last_name || '');
         }
         setLoading(false);
-      }
-    };
-
-    fetchProfile();
-  }, [session]);
+      };
+      fetchProfile();
+    } else if (!isSessionLoading && !session?.user) {
+      setLoading(false); // Если сессии нет после загрузки, прекращаем загрузку данных профиля
+    }
+  }, [session, isSessionLoading]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,12 +65,16 @@ const ProfilePage = () => {
     setLoading(false);
   };
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка профиля...</div>;
+  if (isSessionLoading) { // Обрабатываем загрузку сессии в первую очередь
+    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка...</div>;
   }
 
   if (!session) {
-    return null; // SessionProvider will redirect to login
+    return null; // SessionProvider будет перенаправлять на страницу входа
+  }
+
+  if (loading) { // Это состояние загрузки для данных профиля
+    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка профиля...</div>;
   }
 
   return (

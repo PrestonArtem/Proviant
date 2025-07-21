@@ -9,12 +9,16 @@ import WriteOffsTable from "@/components/WriteOffsTable";
 import DateSelector from "@/components/DateSelector";
 
 const Kitchen = () => {
-  const { session } = useSession();
+  const { session, isLoading: isSessionLoading } = useSession(); // Получаем состояние загрузки сессии
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [refreshTrigger, setRefreshTrigger] = useState(0); // Для принудительного обновления таблиц
 
+  if (isSessionLoading) { // Обрабатываем загрузку сессии
+    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка...</div>;
+  }
+
   if (!session) {
-    return null; // SessionProvider will handle redirection
+    return null; // SessionProvider будет обрабатывать перенаправление
   }
 
   const handleFormSuccess = () => {

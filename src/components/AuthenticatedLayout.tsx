@@ -4,10 +4,14 @@ import Header from './Header';
 import { useSession } from '@/components/SessionProvider';
 
 const AuthenticatedLayout = () => {
-  const { session } = useSession();
+  const { session, isLoading } = useSession(); // Получаем состояние загрузки сессии
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
+  }
 
   if (!session) {
-    return null; // SessionProvider will handle redirection to login
+    return null; // SessionProvider's useEffect будет обрабатывать перенаправление на страницу входа
   }
 
   return (
