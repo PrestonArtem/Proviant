@@ -14,8 +14,8 @@ interface DateSelectorProps {
 
 const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate }) => {
   const dates = [];
-  // Генерируем даты: 7 дней до, текущий день, 7 дней после
-  for (let i = -7; i <= 7; i++) {
+  // Генерируем даты: 2 дня до, текущий день, 2 дня после
+  for (let i = -2; i <= 2; i++) { // Изменено с -7 до 7 на -2 до 2
     dates.push(addDays(new Date(), i)); // Используем new Date() для генерации относительно сегодняшнего дня
   }
 
