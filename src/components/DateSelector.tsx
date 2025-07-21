@@ -16,9 +16,9 @@ const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate 
   const today = new Date(); // Определяем 'сегодня' один раз для консистентности
 
   const dates = [];
-  // Генерируем даты: 2 дня до, текущий день, 2 дня после
+  // Генерируем даты: 2 дня до, текущий день, 2 дня после ОТ ВЫБРАННОЙ ДАТЫ
   for (let i = -2; i <= 2; i++) {
-    dates.push(addDays(today, i));
+    dates.push(addDays(selectedDate, i)); // Изменено: теперь даты генерируются относительно selectedDate
   }
 
   return (
