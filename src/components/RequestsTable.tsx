@@ -7,17 +7,11 @@ import { toast } from 'sonner';
 interface Request {
   id: string;
   created_at: string;
+  item_name: string;
   quantity: number;
+  unit: string;
   status: string;
   request_date: string;
-  master_items: {
-    item_name: string;
-    unit: string;
-  } | null;
-  profiles: {
-    first_name: string | null;
-    last_name: string | null;
-  } | null;
 }
 
 interface RequestsTableProps {
@@ -41,7 +35,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
       const formattedDate = selectedDate.toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('requests')
-        .select('*, master_items(item_name, unit), profiles(first_name, last_name)') // Запрашиваем связанные данные
+        .select('*')
         .eq('user_id', session.user.id)
         .eq('request_date', formattedDate)
         .order('created_at', { ascending: false });
@@ -76,20 +70,16 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
               <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Кто добавил</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {requests.map((request) => (
               <TableRow key={request.id}>
                 <TableCell className="text-gray-800 dark:text-gray-200">{new Date(request.request_date).toLocaleDateString()}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">{request.master_items?.item_name || 'N/A'}</TableCell>
+                <TableCell className="text-gray-800 dark:text-gray-200">{request.item_name}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">{request.master_items?.unit || 'N/A'}</TableCell>
+                <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.status}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">
-                  {request.profiles ? `${request.profiles.first_name || ''} ${request.profiles.last_name || ''}`.trim() : 'N/A'}
-                </TableCell>
               </TableRow>
             ))}
           </TableBody>
