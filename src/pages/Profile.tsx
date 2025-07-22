@@ -11,7 +11,7 @@ interface Profile {
   id: string;
   first_name: string | null;
   last_name: string | null;
-  avatar_url: string | null; // Добавляем avatar_url в интерфейс
+  avatar_url: string | null;
 }
 
 const ProfilePage = () => {
@@ -19,9 +19,14 @@ const ProfilePage = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null); // Состояние для отображаемого URL аватара
-  const [avatarFile, setAvatarFile] = useState<File | null>(null); // Состояние для выбранного файла аватара
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Лог для отслеживания состояния avatarFile
+  useEffect(() => {
+    console.log('Current avatarFile state:', avatarFile);
+  }, [avatarFile]);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -29,7 +34,7 @@ const ProfilePage = () => {
         setLoading(true);
         const { data, error } = await supabase
           .from('profiles')
-          .select('first_name, last_name, avatar_url') // Выбираем avatar_url
+          .select('first_name, last_name, avatar_url')
           .eq('id', session.user.id)
           .single();
 
@@ -41,9 +46,8 @@ const ProfilePage = () => {
           setFirstName(data.first_name || '');
           setLastName(data.last_name || '');
           if (data.avatar_url) {
-            // Получаем публичный URL для аватара
             const { data: publicUrlData } = supabase.storage
-              .from('avatars') // Имя вашего бакета для аватаров
+              .from('avatars')
               .getPublicUrl(data.avatar_url);
             setAvatarUrl(publicUrlData.publicUrl);
           } else {
@@ -65,17 +69,19 @@ const ProfilePage = () => {
 
     let newAvatarPath: string | null = profile?.avatar_url || null;
 
+    console.log('handleUpdateProfile called. avatarFile before check:', avatarFile);
+
     if (avatarFile) {
+      console.log('Avatar file found, attempting upload:', avatarFile.name);
       const fileExt = avatarFile.name.split('.').pop();
-      // Генерируем уникальное имя файла, чтобы избежать конфликтов
       const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`; // Путь внутри бакета
+      const filePath = `${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
         .upload(filePath, avatarFile, {
           cacheControl: '3600',
-          upsert: true, // Перезаписываем, если файл с таким именем уже существует
+          upsert: true,
         });
 
       if (uploadError) {
@@ -84,7 +90,10 @@ const ProfilePage = () => {
         setLoading(false);
         return;
       }
-      newAvatarPath = filePath; // Сохраняем путь к файлу в базе данных
+      newAvatarPath = filePath;
+      console.log('Avatar uploaded successfully. New path:', newAvatarPath);
+    } else {
+      console.log('No new avatar file selected.');
     }
 
     const { error: updateError } = await supabase
@@ -97,7 +106,6 @@ const ProfilePage = () => {
       toast.error('Ошибка при обновлении профиля: ' + updateError.message);
     } else {
       toast.success('Профиль успешно обновлен!');
-      // Обновляем отображаемый URL аватара после успешной загрузки/обновления
       if (newAvatarPath) {
         const { data: publicUrlData } = supabase.storage
           .from('avatars')
@@ -106,7 +114,7 @@ const ProfilePage = () => {
       } else {
         setAvatarUrl(null);
       }
-      setAvatarFile(null); // Очищаем выбранный файл после загрузки
+      setAvatarFile(null);
     }
     setLoading(false);
   };
@@ -116,7 +124,7 @@ const ProfilePage = () => {
   }
 
   if (!session) {
-    return null; // SessionProvider перенаправит на страницу входа
+    return null;
   }
 
   return (
@@ -140,7 +148,7 @@ const ProfilePage = () => {
             type="file"
             accept="image/*"
             onChange={(e) => setAvatarFile(e.target.files ? e.target.files[0] : null)}
-            className="hidden" // Скрываем стандартный инпут, используем Label как триггер
+            className="hidden"
           />
         </div>
 
