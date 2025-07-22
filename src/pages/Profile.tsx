@@ -34,7 +34,8 @@ const ProfilePage = () => {
           console.error('Error fetching profile:', error);
           toast.error('Ошибка при загрузке профиля.');
         } else if (data) {
-          setProfile(data);
+          // Исправление: добавляем id из session.user.id, так как он не выбирается из базы данных
+          setProfile({ ...data, id: session.user.id });
           setFirstName(data.first_name || '');
           setLastName(data.last_name || '');
         }
