@@ -77,6 +77,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(''); // Новое состояние для поискового запроса
 
   const { register, handleSubmit, reset, formState: { errors }, setValue, getValues } = useForm<MasterWriteOffFormValues>({
     resolver: zodResolver(masterWriteOffSchema),
@@ -115,8 +116,13 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     fetchMasterItems();
   }, [setValue]);
 
-  // Группируем товары по категориям для отображения
-  const groupedItems = masterItems.reduce((acc, item) => {
+  // Фильтруем товары по поисковому запросу перед группировкой
+  const filteredItems = masterItems.filter(item =>
+    item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Группируем отфильтрованные товары по категориям для отображения
+  const groupedItems = filteredItems.reduce((acc, item) => {
     const category = item.category || 'Без категории'; // Если категория не указана, используем 'Без категории'
     if (!acc[category]) {
       acc[category] = [];
@@ -188,6 +194,14 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg shadow-sm bg-white dark:bg-gray-800">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Добавить новое списание</h3>
       
+      <Input
+        type="text"
+        placeholder="Поиск по названию товара..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        className="mb-4"
+      />
+
       <Accordion type="multiple" className="w-full">
         {Object.entries(groupedItems).map(([category, items]) => (
           <AccordionItem value={category} key={category} className="border-b border-gray-200 dark:border-gray-700">

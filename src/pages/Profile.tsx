@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { MadeWithDyad } from '@/components/made-with-dyad';
+import { useTheme } from 'next-themes'; // Импортируем useTheme
+import { Switch } from '@/components/ui/switch'; // Импортируем Switch
 
 interface Profile {
   id: string;
@@ -19,6 +21,7 @@ interface Profile {
 
 const ProfilePage = () => {
   const { session, profile: sessionProfile } = useSession(); // Получаем профиль из контекста
+  const { theme, setTheme } = useTheme(); // Получаем текущую тему и функцию для ее изменения
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -158,6 +161,17 @@ const ProfilePage = () => {
             <Label htmlFor="role">Роль</Label>
             <Input id="role" type="text" value={sessionProfile.role} disabled className="bg-gray-100 dark:bg-gray-700 font-bold" />
           </div>
+
+          {/* Переключатель темной/светлой темы */}
+          <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
+            <Label htmlFor="theme-toggle">Темная тема</Label>
+            <Switch
+              id="theme-toggle"
+              checked={theme === 'dark'}
+              onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+            />
+          </div>
+
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Сохранение...' : 'Сохранить изменения'}
           </Button>

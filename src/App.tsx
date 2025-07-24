@@ -9,30 +9,33 @@ import ProfilePage from "./pages/Profile";
 import Participants from "./pages/Participants"; // Импортируем Participants
 import { SessionProvider } from "./components/SessionProvider";
 import AuthenticatedLayout from "./components/AuthenticatedLayout";
+import { ThemeProvider } from "next-themes"; // Импортируем ThemeProvider
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      {/* Удален Toaster из shadcn/ui, так как используется Sonner */}
-      <Sonner />
-      <BrowserRouter>
-        <SessionProvider>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            {/* Защищенные маршруты, обернутые AuthenticatedLayout */}
-            <Route element={<AuthenticatedLayout />}>
-              <Route path="/" element={<Kitchen />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/participants" element={<Participants />} /> {/* Новый маршрут */}
-            </Route>
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </SessionProvider>
-      </BrowserRouter>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem> {/* Оборачиваем приложение в ThemeProvider */}
+      <TooltipProvider>
+        {/* Удален Toaster из shadcn/ui, так как используется Sonner */}
+        <Sonner />
+        <BrowserRouter>
+          <SessionProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              {/* Защищенные маршруты, обернутые AuthenticatedLayout */}
+              <Route element={<AuthenticatedLayout />}>
+                <Route path="/" element={<Kitchen />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/participants" element={<Participants />} /> {/* Новый маршрут */}
+              </Route>
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </SessionProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 
