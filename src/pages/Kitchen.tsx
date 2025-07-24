@@ -62,7 +62,7 @@ const Kitchen = () => {
               </TabsContent>
               <TabsContent value="write_offs" className="mt-4 space-y-6">
                 <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Списания на {selectedDate.toLocaleDateString()}</h3>
+                {/* Удален дублирующийся заголовок */}
                 <WriteOffsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
               {isAdmin(profile?.role) && (
