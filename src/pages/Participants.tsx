@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession } from '@/components/SessionProvider';
+import { useSession, isAdmin } from '@/components/SessionProvider'; // Импортируем isAdmin
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { User } from '@supabase/supabase-js'; // Импортируем тип User
+import { User } from '@supabase/supabase-js';
 
 interface UserProfile {
   id: string;
@@ -21,7 +21,8 @@ interface UserProfile {
   email: string; // Добавляем email для отображения
 }
 
-const ROLES = ['user', 'Стажер', 'Повар', 'Старший повар', 'Су-шеф', 'Шеф повар', 'admin'];
+// Обновленный список ролей
+const ROLES = ['Стажер', 'Повар', 'Старший повар', 'Су-шеф', 'Шеф повар'];
 
 const Participants: React.FC = () => {
   const { profile: currentUserProfile } = useSession();
@@ -42,19 +43,18 @@ const Participants: React.FC = () => {
       return;
     }
 
-    let authUsers: User[] = []; // Инициализируем пустым массивом
+    let authUsers: User[] = [];
     const { data: authUsersData, error: authUsersError } = await supabase.auth.admin.listUsers();
 
     if (authUsersError) {
       console.error('Ошибка при загрузке пользователей аутентификации:', authUsersError);
       toast.error('Ошибка при загрузке данных пользователей: ' + authUsersError.message);
-      // Продолжаем с пустым authUsers, если произошла ошибка
     } else if (authUsersData && authUsersData.users) {
-      authUsers = authUsersData.users; // Присваиваем данные, если они валидны
+      authUsers = authUsersData.users;
     }
 
     const usersWithEmail = profilesData.map(profile => {
-      const authUser = authUsers.find(u => u.id === profile.id); // Теперь authUsers всегда массив
+      const authUser = authUsers.find(u => u.id === profile.id);
       return {
         ...profile,
         email: authUser?.email || 'N/A',
@@ -70,7 +70,7 @@ const Participants: React.FC = () => {
   }, []);
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    if (currentUserProfile?.role !== 'admin') {
+    if (!isAdmin(currentUserProfile?.role)) { // Используем isAdmin
       toast.error('У вас нет прав для изменения ролей.');
       return;
     }
@@ -85,12 +85,12 @@ const Participants: React.FC = () => {
       toast.error('Ошибка при обновлении роли: ' + error.message);
     } else {
       toast.success('Роль успешно обновлена!');
-      fetchUsers(); // Обновить список после изменения
+      fetchUsers();
     }
   };
 
   const handleBlockToggle = async (userId: string, currentStatus: boolean) => {
-    if (currentUserProfile?.role !== 'admin') {
+    if (!isAdmin(currentUserProfile?.role)) { // Используем isAdmin
       toast.error('У вас нет прав для блокировки пользователей.');
       return;
     }
@@ -105,7 +105,7 @@ const Participants: React.FC = () => {
       toast.error('Ошибка при изменении статуса блокировки: ' + error.message);
     } else {
       toast.success(`Пользователь ${!currentStatus ? 'заблокирован' : 'разблокирован'}!`);
-      fetchUsers(); // Обновить список после изменения
+      fetchUsers();
     }
   };
 
@@ -130,7 +130,7 @@ const Participants: React.FC = () => {
                   <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
                   <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
                   <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
-                  {currentUserProfile?.role === 'admin' && (
+                  {isAdmin(currentUserProfile?.role) && (
                     <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
                   )}
                 </TableRow>
@@ -143,7 +143,7 @@ const Participants: React.FC = () => {
                     </TableCell>
                     <TableCell className="text-gray-800 dark:text-gray-200">{user.email}</TableCell>
                     <TableCell>
-                      {currentUserProfile?.role === 'admin' ? (
+                      {isAdmin(currentUserProfile?.role) ? (
                         <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
                           <SelectTrigger className="w-[180px]">
                             <SelectValue placeholder="Выберите роль" />
@@ -172,7 +172,7 @@ const Participants: React.FC = () => {
                     <TableCell className="text-gray-800 dark:text-gray-200">
                       {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
                     </TableCell>
-                    {currentUserProfile?.role === 'admin' && (
+                    {isAdmin(currentUserProfile?.role) && (
                       <TableCell>
                         <Button
                           variant={user.is_blocked ? 'secondary' : 'destructive'}

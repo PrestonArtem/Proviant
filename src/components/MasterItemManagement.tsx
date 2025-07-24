@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession } from '@/components/SessionProvider';
+import { useSession, isAdmin } from '@/components/SessionProvider'; // Импортируем isAdmin
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
@@ -26,7 +26,7 @@ import {
 const masterItemSchema = z.object({
   item_name: z.string().min(1, 'Название товара обязательно'),
   unit: z.string().min(1, 'Единица измерения обязательна'),
-  category: z.string().optional(), // Категория может быть необязательной
+  category: z.string().optional(),
 });
 
 type MasterItemFormValues = z.infer<typeof masterItemSchema>;
@@ -39,7 +39,7 @@ interface MasterItem {
 }
 
 interface MasterItemManagementProps {
-  onItemChange: () => void; // Callback для уведомления родителя об изменениях
+  onItemChange: () => void;
 }
 
 const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChange }) => {
@@ -81,15 +81,14 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     fetchMasterItems();
   }, []);
 
-  // Получаем уникальные категории, включая null, затем фильтруем null для отображения
   const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
   const uniqueCategories = allCategories.filter(Boolean) as string[];
 
   const handleCategorySelectChange = (value: string) => {
     if (value === 'new-category') {
       setShowNewCategoryInput(true);
-      setSelectedCategory(''); // Очищаем выбранную категорию из выпадающего списка
-      setValue('category', ''); // Очищаем значение формы для категории
+      setSelectedCategory('');
+      setValue('category', '');
     } else {
       setShowNewCategoryInput(false);
       setSelectedCategory(value);
@@ -103,7 +102,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   };
 
   const onSubmit = async (data: MasterItemFormValues) => {
-    if (profile?.role !== 'admin') {
+    if (!isAdmin(profile?.role)) { // Используем isAdmin
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
@@ -114,7 +113,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     const { error } = await supabase.from('master_items').insert({
       item_name: data.item_name,
       unit: data.unit,
-      category: categoryToUse || null, // Используем null, если категория пуста
+      category: categoryToUse || null,
     });
 
     if (error) {
@@ -126,14 +125,14 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       setSelectedCategory('');
       setNewCategoryInput('');
       setShowNewCategoryInput(false);
-      fetchMasterItems(); // Обновляем список
-      onItemChange(); // Уведомляем родителя
+      fetchMasterItems();
+      onItemChange();
     }
     setSubmitting(false);
   };
 
   const handleDeleteItem = async (itemId: string, itemName: string) => {
-    if (profile?.role !== 'admin') {
+    if (!isAdmin(profile?.role)) { // Используем isAdmin
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
@@ -149,22 +148,20 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       toast.error('Ошибка при удалении товара: ' + error.message);
     } else {
       toast.success(`Товар "${itemName}" успешно удален!`);
-      fetchMasterItems(); // Обновляем список
-      onItemChange(); // Уведомляем родителя
+      fetchMasterItems();
+      onItemChange();
     }
     setLoading(false);
   };
 
   const handleUpdateItemCategory = async (itemId: string, newCategory: string) => {
-    if (profile?.role !== 'admin') {
+    if (!isAdmin(profile?.role)) { // Используем isAdmin
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
 
-    // Преобразуем 'no-category' в null для базы данных
     const categoryToSave = newCategory === 'no-category' ? null : newCategory;
 
-    // Обновляем состояние локально для мгновенного отклика UI
     setMasterItems(prevItems =>
       prevItems.map(item =>
         item.id === itemId ? { ...item, category: categoryToSave } : item
@@ -179,15 +176,14 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     if (error) {
       console.error('Ошибка при обновлении категории товара:', error);
       toast.error('Ошибка при обновлении категории товара: ' + error.message);
-      // Если произошла ошибка, можно откатить изменение в UI или просто перезагрузить данные
-      fetchMasterItems(); // Перезагружаем данные, чтобы синхронизировать с БД
+      fetchMasterItems();
     } else {
       toast.success('Категория товара успешно обновлена!');
-      onItemChange(); // Уведомляем родителя об изменении
+      onItemChange();
     }
   };
 
-  if (profile?.role !== 'admin') {
+  if (!isAdmin(profile?.role)) { // Используем isAdmin
     return <p className="text-center text-red-500 dark:text-red-400">У вас нет прав для доступа к этой функции.</p>;
   }
 
@@ -195,7 +191,6 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     <div className="space-y-6 p-4 border rounded-lg shadow-sm bg-white dark:bg-gray-800">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Управление списком товаров</h3>
 
-      {/* Форма добавления нового товара */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 border-b pb-4 mb-4 border-gray-200 dark:border-gray-700">
         <h4 className="text-md font-semibold text-gray-900 dark:text-white">Добавить новый товар</h4>
         <div>
@@ -237,7 +232,6 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
         </Button>
       </form>
 
-      {/* Список существующих товаров */}
       <h4 className="text-md font-semibold text-gray-900 dark:text-white">Существующие товары</h4>
       {loading ? (
         <div className="text-center text-gray-600 dark:text-gray-400">Загрузка товаров...</div>
@@ -261,14 +255,13 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                   <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
                   <TableCell>
                     <Select
-                      value={item.category === null ? 'no-category' : item.category} // Используем 'no-category' для null категорий
+                      value={item.category === null ? 'no-category' : item.category}
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
                     >
                       <SelectTrigger className="w-[180px]">
                         <SelectValue placeholder="Выберите категорию" />
                       </SelectTrigger>
                       <SelectContent>
-                        {/* Опция для "Без категории" */}
                         <SelectItem value="no-category">Без категории</SelectItem>
                         {uniqueCategories.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>

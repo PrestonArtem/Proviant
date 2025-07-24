@@ -20,6 +20,11 @@ interface SessionContextType {
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
+// Вспомогательная функция для проверки административных ролей
+export const isAdmin = (role: string | undefined | null) => {
+  return role === 'Су-шеф' || role === 'Шеф повар';
+};
+
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
