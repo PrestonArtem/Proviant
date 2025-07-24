@@ -9,6 +9,12 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 // Схема для одного элемента в списке товаров
 const itemSchema = z.object({
@@ -29,6 +35,7 @@ interface MasterItem {
   id: string;
   item_name: string;
   unit: string;
+  category: string | null; // Добавляем категорию
 }
 
 interface MasterRequestFormProps {
@@ -54,7 +61,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit')
+        .select('id, item_name, unit, category') // Выбираем также категорию
         .order('item_name', { ascending: true });
 
       if (error) {
@@ -76,6 +83,16 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
 
     fetchMasterItems();
   }, [setValue]);
+
+  // Группируем товары по категориям для отображения
+  const groupedItems = masterItems.reduce((acc, item) => {
+    const category = item.category || 'Без категории'; // Если категория не указана, используем 'Без категории'
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, MasterItem[]>);
 
   const onSubmit = async (data: MasterRequestFormValues) => {
     if (!session?.user) {
@@ -129,37 +146,53 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg shadow-sm bg-white dark:bg-gray-800">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Создать новую заявку</h3>
       
-      <div className="overflow-x-auto">
-        <Table className="min-w-full">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-gray-900 dark:text-white">Наименование товара</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {masterItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
-                <TableCell>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    {...register(`items.${index}.quantity`)}
-                    className="w-24"
-                    placeholder="0"
-                  />
-                  {errors.items?.[index]?.quantity && (
-                    <p className="text-red-500 text-sm mt-1">{errors.items[index].quantity.message}</p>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <Accordion type="multiple" className="w-full">
+        {Object.entries(groupedItems).map(([category, items]) => (
+          <AccordionItem value={category} key={category} className="border-b border-gray-200 dark:border-gray-700">
+            <AccordionTrigger className="text-lg font-semibold text-gray-900 dark:text-white hover:no-underline">
+              {category}
+            </AccordionTrigger>
+            <AccordionContent className="pt-2">
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-gray-900 dark:text-white">Наименование товара</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item) => {
+                      // Находим оригинальный индекс элемента в плоском массиве masterItems
+                      // Это необходимо, потому что `register` ожидает индекс из исходного массива формы
+                      const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
+                          <TableCell>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              {...register(`items.${originalIndex}.quantity`)}
+                              className="w-24"
+                              placeholder="0"
+                            />
+                            {errors.items?.[originalIndex]?.quantity && (
+                              <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].quantity.message}</p>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
       
       <Button type="submit" disabled={submitting} className="w-full mt-6">
         {submitting ? 'Отправка...' : 'Отправить заявку'}

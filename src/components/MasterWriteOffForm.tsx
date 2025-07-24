@@ -10,6 +10,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 // Определяем возможные причины списания
 const WRITE_OFF_REASONS = [
@@ -57,6 +63,7 @@ interface MasterItem {
   id: string;
   item_name: string;
   unit: string;
+  category: string | null; // Добавляем категорию
 }
 
 interface MasterWriteOffFormProps {
@@ -82,7 +89,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit')
+        .select('id, item_name, unit, category') // Выбираем также категорию
         .order('item_name', { ascending: true });
 
       if (error) {
@@ -105,6 +112,16 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
 
     fetchMasterItems();
   }, [setValue]);
+
+  // Группируем товары по категориям для отображения
+  const groupedItems = masterItems.reduce((acc, item) => {
+    const category = item.category || 'Без категории'; // Если категория не указана, используем 'Без категории'
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, MasterItem[]>);
 
   const onSubmit = async (data: MasterWriteOffFormValues) => {
     if (!session?.user) {
@@ -159,56 +176,71 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg shadow-sm bg-white dark:bg-gray-800">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Добавить новое списание</h3>
       
-      <div className="overflow-x-auto">
-        <Table className="min-w-full">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Причина списания</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {masterItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
-                <TableCell>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    {...register(`items.${index}.quantity`)}
-                    className="w-24"
-                    placeholder="0"
-                  />
-                  {errors.items?.[index]?.quantity && (
-                    <p className="text-red-500 text-sm mt-1">{errors.items[index].quantity.message}</p>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Select
-                    onValueChange={(value) => setValue(`items.${index}.reason`, value)}
-                    value={getValues(`items.${index}.reason`) || ''}
-                  >
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Выберите причину" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WRITE_OFF_REASONS.map(reason => (
-                        <SelectItem key={reason} value={reason}>{reason}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.items?.[index]?.reason && (
-                    <p className="text-red-500 text-sm mt-1">{errors.items[index].reason.message}</p>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <Accordion type="multiple" className="w-full">
+        {Object.entries(groupedItems).map(([category, items]) => (
+          <AccordionItem value={category} key={category} className="border-b border-gray-200 dark:border-gray-700">
+            <AccordionTrigger className="text-lg font-semibold text-gray-900 dark:text-white hover:no-underline">
+              {category}
+            </AccordionTrigger>
+            <AccordionContent className="pt-2">
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Причина списания</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item) => {
+                      // Находим оригинальный индекс элемента в плоском массиве masterItems
+                      const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
+                          <TableCell>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              {...register(`items.${originalIndex}.quantity`)}
+                              className="w-24"
+                              placeholder="0"
+                            />
+                            {errors.items?.[originalIndex]?.quantity && (
+                              <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].quantity.message}</p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Select
+                              onValueChange={(value) => setValue(`items.${originalIndex}.reason`, value)}
+                              value={getValues(`items.${originalIndex}.reason`) || ''}
+                            >
+                              <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="Выберите причину" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {WRITE_OFF_REASONS.map(reason => (
+                                  <SelectItem key={reason} value={reason}>{reason}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {errors.items?.[originalIndex]?.reason && (
+                              <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].reason.message}</p>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
       
       <Button type="submit" disabled={submitting} className="w-full mt-6">
         {submitting ? 'Отправка...' : 'Добавить списание'}
