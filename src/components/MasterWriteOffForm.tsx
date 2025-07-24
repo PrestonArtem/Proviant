@@ -11,11 +11,11 @@ import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 // Определяем возможные причины списания
 const WRITE_OFF_REASONS = [
@@ -123,8 +123,6 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     return acc;
   }, {} as Record<string, MasterItem[]>);
 
-  const sortedCategories = Object.keys(groupedItems).sort(); // Сортируем категории по алфавиту
-
   const onSubmit = async (data: MasterWriteOffFormValues) => {
     if (!session?.user) {
       toast.error('Вы не авторизованы.');
@@ -178,31 +176,28 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg shadow-sm bg-white dark:bg-gray-800">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Добавить новое списание</h3>
       
-      <Tabs defaultValue={sortedCategories[0]} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 overflow-x-auto">
-          {sortedCategories.map((category) => (
-            <TabsTrigger key={category} value={category}>
+      <Accordion type="multiple" className="w-full">
+        {Object.entries(groupedItems).map(([category, items]) => (
+          <AccordionItem value={category} key={category} className="border-b border-gray-200 dark:border-gray-700">
+            <AccordionTrigger className="text-lg font-semibold text-gray-900 dark:text-white hover:no-underline">
               {category}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {sortedCategories.map((category) => (
-          <TabsContent value={category} key={category} className="mt-4">
-            <div className="overflow-x-auto">
-              <Table className="min-w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Причина списания</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {groupedItems[category].map((item) => {
-                    // Находим оригинальный индекс элемента в плоском массиве masterItems
-                    const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
-                    return (
+            </AccordionTrigger>
+            <AccordionContent className="pt-2">
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Причина списания</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item) => {
+                      // Находим оригинальный индекс элемента в плоском массиве masterItems
+                      const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
+                      return (
                         <TableRow key={item.id}>
                           <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
                           <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
@@ -237,14 +232,15 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                             )}
                           </TableCell>
                         </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </Tabs>
+      </Accordion>
       
       <Button type="submit" disabled={submitting} className="w-full mt-6">
         {submitting ? 'Отправка...' : 'Добавить списание'}
