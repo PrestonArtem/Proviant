@@ -81,7 +81,9 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     fetchMasterItems();
   }, []);
 
-  const uniqueCategories = Array.from(new Set(masterItems.map(item => item.category).filter(Boolean))) as string[];
+  // Получаем уникальные категории, включая null, затем фильтруем null для отображения
+  const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
+  const uniqueCategories = allCategories.filter(Boolean) as string[];
 
   const handleCategorySelectChange = (value: string) => {
     if (value === 'new-category') {
@@ -151,6 +153,35 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       onItemChange(); // Уведомляем родителя
     }
     setLoading(false);
+  };
+
+  const handleUpdateItemCategory = async (itemId: string, newCategory: string) => {
+    if (profile?.role !== 'admin') {
+      toast.error('У вас нет прав для выполнения этой операции.');
+      return;
+    }
+
+    // Обновляем состояние локально для мгновенного отклика UI
+    setMasterItems(prevItems =>
+      prevItems.map(item =>
+        item.id === itemId ? { ...item, category: newCategory || null } : item
+      )
+    );
+
+    const { error } = await supabase
+      .from('master_items')
+      .update({ category: newCategory || null }) // Используем null, если категория пуста
+      .eq('id', itemId);
+
+    if (error) {
+      console.error('Ошибка при обновлении категории товара:', error);
+      toast.error('Ошибка при обновлении категории товара: ' + error.message);
+      // Если произошла ошибка, можно откатить изменение в UI или просто перезагрузить данные
+      fetchMasterItems(); // Перезагружаем данные, чтобы синхронизировать с БД
+    } else {
+      toast.success('Категория товара успешно обновлена!');
+      onItemChange(); // Уведомляем родителя об изменении
+    }
   };
 
   if (profile?.role !== 'admin') {
@@ -225,7 +256,23 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                 <TableRow key={item.id}>
                   <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
                   <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
-                  <TableCell className="text-gray-800 dark:text-gray-200">{item.category || 'Без категории'}</TableCell>
+                  <TableCell>
+                    <Select
+                      value={item.category || ''} // Используем пустую строку для null категорий
+                      onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
+                    >
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Выберите категорию" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* Опция для "Без категории" */}
+                        <SelectItem value="">Без категории</SelectItem>
+                        {uniqueCategories.map(cat => (
+                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
                   <TableCell>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
