@@ -161,16 +161,19 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       return;
     }
 
+    // Преобразуем 'no-category' в null для базы данных
+    const categoryToSave = newCategory === 'no-category' ? null : newCategory;
+
     // Обновляем состояние локально для мгновенного отклика UI
     setMasterItems(prevItems =>
       prevItems.map(item =>
-        item.id === itemId ? { ...item, category: newCategory || null } : item
+        item.id === itemId ? { ...item, category: categoryToSave } : item
       )
     );
 
     const { error } = await supabase
       .from('master_items')
-      .update({ category: newCategory || null }) // Используем null, если категория пуста
+      .update({ category: categoryToSave })
       .eq('id', itemId);
 
     if (error) {
@@ -258,7 +261,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                   <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
                   <TableCell>
                     <Select
-                      value={item.category || ''} // Используем пустую строку для null категорий
+                      value={item.category === null ? 'no-category' : item.category} // Используем 'no-category' для null категорий
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
                     >
                       <SelectTrigger className="w-[180px]">
@@ -266,7 +269,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                       </SelectTrigger>
                       <SelectContent>
                         {/* Опция для "Без категории" */}
-                        <SelectItem value="">Без категории</SelectItem>
+                        <SelectItem value="no-category">Без категории</SelectItem>
                         {uniqueCategories.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                         ))}
