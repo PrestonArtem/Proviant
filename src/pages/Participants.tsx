@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession, isAdmin } from '@/components/SessionProvider'; // Импортируем isAdmin
+import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-// Тип User больше не нужен напрямую, так как мы получаем данные через Edge Function
 
 interface UserProfile {
   id: string;
@@ -18,11 +17,11 @@ interface UserProfile {
   avatar_url: string | null;
   is_blocked: boolean;
   last_online_at: string | null;
-  email: string; // Добавляем email для отображения
+  email: string;
 }
 
-// Обновленный список ролей
-const ROLES = ['Стажер', 'Повар', 'Старший повар', 'Су-шеф', 'Шеф повар'];
+// Определяем желаемый порядок ролей
+const ROLE_ORDER = ['Шеф повар', 'Су-шеф', 'Старший повар', 'Повар', 'Стажер'];
 
 const Participants: React.FC = () => {
   const { profile: currentUserProfile } = useSession();
@@ -43,7 +42,6 @@ const Participants: React.FC = () => {
       return;
     }
 
-    // Вызываем Edge Function для получения email пользователей
     const { data: authUsersResponse, error: authUsersError } = await supabase.functions.invoke('list-users-with-emails');
 
     let authUsers: { id: string; email: string }[] = [];
@@ -71,7 +69,7 @@ const Participants: React.FC = () => {
   }, []);
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    if (!isAdmin(currentUserProfile?.role)) { // Используем isAdmin
+    if (!isAdmin(currentUserProfile?.role)) {
       toast.error('У вас нет прав для изменения ролей.');
       return;
     }
@@ -91,7 +89,7 @@ const Participants: React.FC = () => {
   };
 
   const handleBlockToggle = async (userId: string, currentStatus: boolean) => {
-    if (!isAdmin(currentUserProfile?.role)) { // Используем isAdmin
+    if (!isAdmin(currentUserProfile?.role)) {
       toast.error('У вас нет прав для блокировки пользователей.');
       return;
     }
@@ -114,6 +112,16 @@ const Participants: React.FC = () => {
     return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка участников...</div>;
   }
 
+  // Группируем пользователей по ролям
+  const groupedUsers = users.reduce((acc, user) => {
+    const role = user.role || 'Без роли'; // Если роль не указана
+    if (!acc[role]) {
+      acc[role] = [];
+    }
+    acc[role].push(user);
+    return acc;
+  }, {} as Record<string, UserProfile[]>);
+
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white p-4 pt-20">
       <div className="w-full max-w-6xl mx-auto p-8 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
@@ -122,73 +130,86 @@ const Participants: React.FC = () => {
         {users.length === 0 ? (
           <p className="text-center text-gray-600 dark:text-gray-400">Нет зарегистрированных участников.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="min-w-full">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-gray-900 dark:text-white">Имя</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
-                  {isAdmin(currentUserProfile?.role) && (
-                    <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
-                      {user.first_name || 'N/A'} {user.last_name || ''}
-                    </TableCell>
-                    <TableCell className="text-gray-800 dark:text-gray-200">{user.email}</TableCell>
-                    <TableCell>
-                      {isAdmin(currentUserProfile?.role) ? (
-                        <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                          <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Выберите роль" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ROLES.map(role => (
-                              <SelectItem key={role} value={role}>{role}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <span className="text-gray-800 dark:text-gray-200">{user.role}</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {user.is_blocked ? (
-                        <span className="text-red-500 flex items-center">
-                          <Ban className="h-4 w-4 mr-1" /> Заблокирован
-                        </span>
-                      ) : (
-                        <span className="text-green-500 flex items-center">
-                          <CheckCircle2 className="h-4 w-4 mr-1" /> Активен
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-gray-800 dark:text-gray-200">
-                      {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
-                    </TableCell>
-                    {isAdmin(currentUserProfile?.role) && (
-                      <TableCell>
-                        <Button
-                          variant={user.is_blocked ? 'secondary' : 'destructive'}
-                          size="sm"
-                          onClick={() => handleBlockToggle(user.id, user.is_blocked)}
-                          disabled={user.id === currentUserProfile?.id} // Нельзя заблокировать самого себя
-                        >
-                          {user.is_blocked ? 'Разблокировать' : 'Заблокировать'}
-                        </Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-8">
+            {ROLE_ORDER.map(role => {
+              const usersInRole = groupedUsers[role];
+              if (!usersInRole || usersInRole.length === 0) {
+                return null; // Не отображаем секцию, если нет пользователей с этой ролью
+              }
+              return (
+                <div key={role} className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{role}</h3>
+                  <div className="overflow-x-auto">
+                    <Table className="min-w-full">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-gray-900 dark:text-white">Имя</TableHead>
+                          <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
+                          <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
+                          <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
+                          <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
+                          {isAdmin(currentUserProfile?.role) && (
+                            <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
+                          )}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {usersInRole.map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
+                              {user.first_name || 'N/A'} {user.last_name || ''}
+                            </TableCell>
+                            <TableCell className="text-gray-800 dark:text-gray-200">{user.email}</TableCell>
+                            <TableCell>
+                              {isAdmin(currentUserProfile?.role) ? (
+                                <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
+                                  <SelectTrigger className="w-[180px]">
+                                    <SelectValue placeholder="Выберите роль" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {ROLE_ORDER.map(r => ( // Используем ROLE_ORDER для Select
+                                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <span className="text-gray-800 dark:text-gray-200">{user.role}</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {user.is_blocked ? (
+                                <span className="text-red-500 flex items-center">
+                                  <Ban className="h-4 w-4 mr-1" /> Заблокирован
+                                </span>
+                              ) : (
+                                <span className="text-green-500 flex items-center">
+                                  <CheckCircle2 className="h-4 w-4 mr-1" /> Активен
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-gray-800 dark:text-gray-200">
+                              {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
+                            </TableCell>
+                            {isAdmin(currentUserProfile?.role) && (
+                              <TableCell>
+                                <Button
+                                  variant={user.is_blocked ? 'secondary' : 'destructive'}
+                                  size="sm"
+                                  onClick={() => handleBlockToggle(user.id, user.is_blocked)}
+                                  disabled={user.id === currentUserProfile?.id}
+                                >
+                                  {user.is_blocked ? 'Разблокировать' : 'Заблокировать'}
+                                </Button>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
