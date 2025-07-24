@@ -15,6 +15,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
 
 // Схема для одного элемента в списке товаров
 const itemSchema = z.object({
@@ -156,7 +157,11 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
   };
 
   if (loadingItems) {
-    return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка списка товаров...</div>;
+    return (
+      <div className="flex justify-center items-center py-8">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (

@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
 
 const masterItemSchema = z.object({
   item_name: z.string().min(1, 'Название товара обязательно'),
@@ -234,7 +235,9 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
 
       <h4 className="text-md font-semibold text-gray-900 dark:text-white">Существующие товары</h4>
       {loading ? (
-        <div className="text-center text-gray-600 dark:text-gray-400">Загрузка товаров...</div>
+        <div className="flex justify-center items-center py-8">
+          <LoadingSpinner />
+        </div>
       ) : masterItems.length === 0 ? (
         <p className="text-center text-gray-600 dark:text-gray-400">Нет товаров в списке.</p>
       ) : (

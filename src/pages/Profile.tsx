@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { MadeWithDyad } from '@/components/made-with-dyad';
 import { useTheme } from 'next-themes'; // Импортируем useTheme
 import { Switch } from '@/components/ui/switch'; // Импортируем Switch
+import LoadingSpinner from '@/components/LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface Profile {
   id: string;
@@ -100,7 +101,11 @@ const ProfilePage = () => {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка профиля...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   if (!session || !sessionProfile) {

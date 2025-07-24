@@ -2,6 +2,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate, useLocation } from 'react-router-dom';
+import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface Profile {
   id: string;
@@ -84,7 +85,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [navigate, location.pathname]);
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (

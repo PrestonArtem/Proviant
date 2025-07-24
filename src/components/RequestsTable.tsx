@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface Request {
   id: string;
@@ -108,7 +109,11 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
   };
 
   if (loading) {
-    return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка заявок...</div>;
+    return (
+      <div className="flex justify-center items-center py-8">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (

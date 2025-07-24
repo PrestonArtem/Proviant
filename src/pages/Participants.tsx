@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import LoadingSpinner from '@/components/LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface UserProfile {
   id: string;
@@ -109,7 +110,11 @@ const Participants: React.FC = () => {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка участников...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   // Группируем пользователей по ролям

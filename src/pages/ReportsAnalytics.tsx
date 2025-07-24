@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import LoadingSpinner from '@/components/LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface ReportItem {
   item_name: string;
@@ -101,7 +102,11 @@ const ReportsAnalytics: React.FC = () => {
   }, [session, period]);
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка отчетов...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   if (!session) {

@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Copy } from 'lucide-react'; // Импортируем иконку Copy
+import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
 
 interface WriteOff {
   id: string;
@@ -78,7 +79,11 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
   };
 
   if (loading) {
-    return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка списаний...</div>;
+    return (
+      <div className="flex justify-center items-center py-8">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (
