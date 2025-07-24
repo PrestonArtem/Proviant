@@ -57,7 +57,7 @@ const Kitchen = () => {
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
                 <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
+                {/* Удален дублирующийся заголовок */}
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
               <TabsContent value="write_offs" className="mt-4 space-y-6">
