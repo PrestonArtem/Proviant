@@ -4,7 +4,7 @@ import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Copy } from 'lucide-react'; // Добавляем иконку Copy
 import {
   AlertDialog,
   AlertDialogAction,
@@ -85,34 +85,55 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     setLoading(false);
   };
 
+  const handleCopyRequests = async () => {
+    if (requests.length === 0) {
+      toast.info('Нет заявок для копирования.');
+      return;
+    }
+
+    const formattedRequests = requests.map(req =>
+      `${req.item_name}: ${req.quantity} ${req.unit}`
+    ).join('\n');
+
+    try {
+      await navigator.clipboard.writeText(formattedRequests);
+      toast.success('Заявки скопированы в буфер обмена!');
+    } catch (err) {
+      console.error('Ошибка при копировании заявок:', err);
+      toast.error('Не удалось скопировать заявки.');
+    }
+  };
+
   if (loading) {
     return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка заявок...</div>;
   }
 
   return (
     <div className="overflow-x-auto">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
+        <Button onClick={handleCopyRequests} variant="outline" size="sm">
+          <Copy className="h-4 w-4 mr-2" /> Копировать заявку
+        </Button>
+      </div>
       {requests.length === 0 ? (
         <p className="text-center text-gray-600 dark:text-gray-400">Нет заявок на выбранную дату.</p>
       ) : (
         <Table className="min-w-full bg-white dark:bg-gray-800 rounded-lg shadow-sm">
           <TableHeader>
             <TableRow>
-              <TableHead className="text-gray-900 dark:text-white">Дата</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Товар</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-              <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {requests.map((request) => (
               <TableRow key={request.id}>
-                <TableCell className="text-gray-800 dark:text-gray-200">{new Date(request.request_date).toLocaleDateString()}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.item_name}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
-                <TableCell className="text-gray-800 dark:text-gray-200">{request.status}</TableCell>
                 <TableCell>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
