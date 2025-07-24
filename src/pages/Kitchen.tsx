@@ -3,18 +3,19 @@ import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useSession } from "@/components/SessionProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MasterRequestForm from "@/components/MasterRequestForm";
-import MasterWriteOffForm from "@/components/MasterWriteOffForm"; // Импортируем новый компонент
+import MasterWriteOffForm from "@/components/MasterWriteOffForm";
 import RequestsTable from "@/components/RequestsTable";
 import WriteOffsTable from "@/components/WriteOffsTable";
 import DateSelector from "@/components/DateSelector";
+import MasterItemManagement from "@/components/MasterItemManagement"; // Импортируем новый компонент
 
 const Kitchen = () => {
-  const { session } = useSession();
+  const { session, profile } = useSession(); // Получаем профиль для проверки роли
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [refreshTrigger, setRefreshTrigger] = useState(0); // Для принудительного обновления таблиц
 
   if (!session) {
-    return null; // SessionProvider will handle redirection
+    return null; // SessionProvider обработает перенаправление
   }
 
   const handleFormSuccess = () => {
@@ -50,9 +51,12 @@ const Kitchen = () => {
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className={`grid w-full ${profile?.role === 'admin' ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <TabsTrigger value="requests">Заявка</TabsTrigger>
                 <TabsTrigger value="write_offs">Списания</TabsTrigger>
+                {profile?.role === 'admin' && (
+                  <TabsTrigger value="manage_items">Управление товарами</TabsTrigger>
+                )}
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
                 <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
@@ -60,10 +64,15 @@ const Kitchen = () => {
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
               <TabsContent value="write_offs" className="mt-4 space-y-6">
-                <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} /> {/* Используем новый компонент */}
+                <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Списания на {selectedDate.toLocaleDateString()}</h3>
                 <WriteOffsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
+              {profile?.role === 'admin' && (
+                <TabsContent value="manage_items" className="mt-4 space-y-6">
+                  <MasterItemManagement onItemChange={handleFormSuccess} /> {/* Передаем callback для обновления форм */}
+                </TabsContent>
+              )}
             </Tabs>
           </div>
         </div>
