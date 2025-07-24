@@ -28,7 +28,7 @@ const WRITE_OFF_REASONS = [
 
 // Схема для одного элемента в списке товаров для списания
 const writeOffItemSchema = z.object({
-  master_item_id: z.string(),
+  master_item_id: z.string(), // Добавляем master_item_id
   item_name: z.string(),
   unit: z.string(),
   quantity: z.string().optional(), // Опциональная строка, чтобы разрешить пустые поля
@@ -64,6 +64,7 @@ interface MasterItem {
   item_name: string;
   unit: string;
   category: string | null; // Добавляем категорию
+  order_count: number; // Добавляем order_count
 }
 
 interface MasterWriteOffFormProps {
@@ -89,8 +90,9 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit, category') // Выбираем также категорию
-        .order('item_name', { ascending: true });
+        .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
+        .order('item_name', { ascending: true }); // Затем по имени
 
       if (error) {
         console.error('Ошибка при загрузке мастер-товаров:', error);
@@ -100,7 +102,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         setMasterItems(data || []);
         // Инициализируем форму с пустыми значениями для количества и причины
         setValue('items', data.map(item => ({
-          master_item_id: item.id,
+          master_item_id: item.id, // Передаем master_item_id
           item_name: item.item_name,
           unit: item.unit,
           quantity: '',
@@ -135,6 +137,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
       .filter(item => item.quantity && item.quantity.trim() !== '' && !isNaN(Number(item.quantity)) && Number(item.quantity) > 0 && item.reason && item.reason.trim() !== '')
       .map(item => ({
         user_id: session.user.id,
+        master_item_id: item.master_item_id, // Добавляем master_item_id
         item_name: item.item_name,
         quantity: Number(item.quantity),
         unit: item.unit,
@@ -155,6 +158,15 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
       toast.error('Ошибка при добавлении списаний: ' + error.message);
     } else {
       toast.success('Списания успешно добавлены!');
+
+      // Увеличиваем order_count для каждого списанного товара
+      for (const wo of writeOffsToInsert) {
+        await supabase
+          .from('master_items')
+          .update({ order_count: (masterItems.find(item => item.id === wo.master_item_id)?.order_count || 0) + 1 })
+          .eq('id', wo.master_item_id);
+      }
+
       // Сброс формы, сохраняя список товаров, но очищая количества и причины
       setValue('items', masterItems.map(item => ({
         master_item_id: item.id,
@@ -163,7 +175,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         quantity: '',
         reason: '',
       })));
-      onSuccess(); // Обновить список списаний
+      onSuccess(); // Обновить список списаний и, возможно, пересортировать товары
     }
     setSubmitting(false);
   };

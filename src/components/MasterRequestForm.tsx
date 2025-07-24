@@ -36,6 +36,7 @@ interface MasterItem {
   item_name: string;
   unit: string;
   category: string | null; // Добавляем категорию
+  order_count: number; // Добавляем order_count
 }
 
 interface MasterRequestFormProps {
@@ -61,8 +62,9 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit, category') // Выбираем также категорию
-        .order('item_name', { ascending: true });
+        .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
+        .order('item_name', { ascending: true }); // Затем по имени
 
       if (error) {
         console.error('Ошибка при загрузке мастер-товаров:', error);
@@ -126,6 +128,15 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       toast.error('Ошибка при добавлении заявок: ' + error.message);
     } else {
       toast.success('Заявки успешно добавлены!');
+      
+      // Увеличиваем order_count для каждого заказанного товара
+      for (const req of requestsToInsert) {
+        await supabase
+          .from('master_items')
+          .update({ order_count: (masterItems.find(item => item.id === req.master_item_id)?.order_count || 0) + 1 })
+          .eq('id', req.master_item_id);
+      }
+
       // Сброс формы, сохраняя список товаров, но очищая количества
       setValue('items', masterItems.map(item => ({
         master_item_id: item.id,
@@ -133,7 +144,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
         unit: item.unit,
         quantity: '',
       })));
-      onSuccess(); // Обновить список заявок
+      onSuccess(); // Обновить список заявок и, возможно, пересортировать товары
     }
     setSubmitting(false);
   };
