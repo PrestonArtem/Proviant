@@ -6,30 +6,29 @@ import Kitchen from "./pages/Kitchen";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import ProfilePage from "./pages/Profile";
-import Participants from "./pages/Participants"; // Импортируем Participants
+import Participants from "./pages/Participants";
+import ReportsAnalytics from "./pages/ReportsAnalytics"; // Импортируем ReportsAnalytics
 import { SessionProvider } from "./components/SessionProvider";
 import AuthenticatedLayout from "./components/AuthenticatedLayout";
-import { ThemeProvider } from "next-themes"; // Импортируем ThemeProvider
+import { ThemeProvider } from "next-themes";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem> {/* Оборачиваем приложение в ThemeProvider */}
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <TooltipProvider>
-        {/* Удален Toaster из shadcn/ui, так как используется Sonner */}
         <Sonner />
         <BrowserRouter>
           <SessionProvider>
             <Routes>
               <Route path="/login" element={<Login />} />
-              {/* Защищенные маршруты, обернутые AuthenticatedLayout */}
               <Route element={<AuthenticatedLayout />}>
                 <Route path="/" element={<Kitchen />} />
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/participants" element={<Participants />} /> {/* Новый маршрут */}
+                <Route path="/participants" element={<Participants />} />
+                <Route path="/reports" element={<ReportsAnalytics />} /> {/* Новый маршрут */}
               </Route>
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SessionProvider>
