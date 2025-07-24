@@ -22,12 +22,13 @@ const Kitchen = () => {
     setRefreshTrigger(prev => prev + 1);
   };
 
-  const kitchenPatternSvg = `data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2230%22%20height%3D%2230%22%20viewBox%3D%220%200%20100%20100%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22white%22%2F%3E%3Cpath%20d%3D%22M10%2020%20L40%2020%20L35%2030%20L10%2030%20Z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2270%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M70%2058%20L72%2054%20M68%2054%20L70%2058%22%20stroke%3D%22black%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E`;
+  // Удаляем старый SVG-паттерн и используем путь к новому изображению
+  const kitchenBackgroundImage = '/images/kitchen-pattern.jpg';
 
   return (
     <div
       className="relative min-h-screen flex flex-col items-center justify-start bg-cover bg-center bg-repeat p-4 pt-20"
-      style={{ backgroundImage: `url('${kitchenPatternSvg}')`, backgroundRepeat: 'repeat' }}
+      style={{ backgroundImage: `url('${kitchenBackgroundImage}')`, backgroundRepeat: 'repeat' }}
     >
       <div className="absolute inset-0 bg-black opacity-40"></div>
 
