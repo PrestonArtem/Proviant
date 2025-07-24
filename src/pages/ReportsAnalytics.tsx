@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import LoadingSpinner from '@/components/LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface ReportItem {
   item_name: string;
@@ -15,14 +15,19 @@ interface ReportItem {
   total_quantity: number;
 }
 
+// Новый интерфейс для сырых данных, получаемых из Supabase
+interface RawDataItem {
+  item_name: string;
+  unit: string;
+  quantity: number;
+}
+
 const ReportsAnalytics: React.FC = () => {
   const { session } = useSession();
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'7_days' | '30_days' | '365_days'>('7_days');
-  const [topRequests, setTopRequests] = useState<ReportItem[]>([]);
-  const [topWriteOffs, setTopWriteOffs] = useState<ReportItem[]>([]);
-  const [totalRequests, setTotalRequests] = useState<number>(0);
-  const [totalWriteOffs, setTotalWriteOffs] = useState<number>(0);
+  const [rawRequestsData, setRawRequestsData] = useState<RawDataItem[]>([]); // Использован RawDataItem[]
+  const [rawWriteOffsData, setRawWriteOffsData] = useState<RawDataItem[]>([]); // Использован RawDataItem[]
 
   const fetchReports = async () => {
     if (!session?.user) {
@@ -50,7 +55,7 @@ const ReportsAnalytics: React.FC = () => {
 
     const formattedStartDate = startDate.toISOString();
 
-    // Fetch top requested items
+    // Fetch requests data
     const { data: requestsData, error: requestsError } = await supabase
       .from('requests')
       .select('item_name, unit, quantity')
@@ -59,20 +64,12 @@ const ReportsAnalytics: React.FC = () => {
     if (requestsError) {
       console.error('Ошибка при загрузке заявок для отчета:', requestsError);
       toast.error('Ошибка при загрузке данных заявок: ' + requestsError.message);
+      setRawRequestsData([]);
     } else {
-      const aggregatedRequests = requestsData.reduce((acc, req) => {
-        const key = `${req.item_name}-${req.unit}`;
-        if (!acc[key]) {
-          acc[key] = { item_name: req.item_name, unit: req.unit, total_quantity: 0 };
-        }
-        acc[key].total_quantity += req.quantity;
-        return acc;
-      }, {} as Record<string, ReportItem>);
-      setTopRequests(Object.values(aggregatedRequests).sort((a, b) => b.total_quantity - a.total_quantity));
-      setTotalRequests(requestsData.length);
+      setRawRequestsData(requestsData || []);
     }
 
-    // Fetch top write-off items
+    // Fetch write-off data
     const { data: writeOffsData, error: writeOffsError } = await supabase
       .from('write_offs')
       .select('item_name, unit, quantity')
@@ -81,17 +78,9 @@ const ReportsAnalytics: React.FC = () => {
     if (writeOffsError) {
       console.error('Ошибка при загрузке списаний для отчета:', writeOffsError);
       toast.error('Ошибка при загрузке данных списаний: ' + writeOffsError.message);
+      setRawWriteOffsData([]);
     } else {
-      const aggregatedWriteOffs = writeOffsData.reduce((acc, wo) => {
-        const key = `${wo.item_name}-${wo.unit}`;
-        if (!acc[key]) {
-          acc[key] = { item_name: wo.item_name, unit: wo.unit, total_quantity: 0 };
-        }
-        acc[key].total_quantity += wo.quantity;
-        return acc;
-      }, {} as Record<string, ReportItem>);
-      setTopWriteOffs(Object.values(aggregatedWriteOffs).sort((a, b) => b.total_quantity - a.total_quantity));
-      setTotalWriteOffs(writeOffsData.length);
+      setRawWriteOffsData(writeOffsData || []);
     }
 
     setLoading(false);
@@ -100,6 +89,35 @@ const ReportsAnalytics: React.FC = () => {
   useEffect(() => {
     fetchReports();
   }, [session, period]);
+
+  // Мемоизация агрегированных данных для заявок
+  const topRequests = useMemo(() => {
+    const aggregatedRequests = rawRequestsData.reduce((acc, req) => {
+      const key = `${req.item_name}-${req.unit}`;
+      if (!acc[key]) {
+        acc[key] = { item_name: req.item_name, unit: req.unit, total_quantity: 0 };
+      }
+      acc[key].total_quantity += req.quantity;
+      return acc;
+    }, {} as Record<string, ReportItem>);
+    return Object.values(aggregatedRequests).sort((a, b) => b.total_quantity - a.total_quantity);
+  }, [rawRequestsData]);
+
+  // Мемоизация агрегированных данных для списаний
+  const topWriteOffs = useMemo(() => {
+    const aggregatedWriteOffs = rawWriteOffsData.reduce((acc, wo) => {
+      const key = `${wo.item_name}-${wo.unit}`;
+      if (!acc[key]) {
+        acc[key] = { item_name: wo.item_name, unit: wo.unit, total_quantity: 0 };
+      }
+      acc[key].total_quantity += wo.quantity;
+      return acc;
+    }, {} as Record<string, ReportItem>);
+    return Object.values(aggregatedWriteOffs).sort((a, b) => b.total_quantity - a.total_quantity);
+  }, [rawWriteOffsData]);
+
+  const totalRequestEntries = rawRequestsData.length;
+  const totalWriteOffEntries = rawWriteOffsData.length;
 
   if (loading) {
     return (
@@ -110,7 +128,7 @@ const ReportsAnalytics: React.FC = () => {
   }
 
   if (!session) {
-    return null; // SessionProvider will handle redirection
+    return null;
   }
 
   return (
@@ -137,8 +155,8 @@ const ReportsAnalytics: React.FC = () => {
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Общая статистика</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-gray-800 dark:text-gray-200">
-              <p>Всего заявок за период: <span className="font-bold">{totalRequests}</span></p>
-              <p>Всего списаний за период: <span className="font-bold">{totalWriteOffs}</span></p>
+              <p>Всего записей заявок за период: <span className="font-bold">{totalRequestEntries}</span></p>
+              <p>Всего записей списаний за период: <span className="font-bold">{totalWriteOffEntries}</span></p>
             </CardContent>
           </Card>
 
@@ -158,7 +176,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topRequests.slice(0, 5).map((item, index) => ( // Показываем топ-5
+                    {topRequests.slice(0, 5).map((item, index) => (
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>
@@ -186,7 +204,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topWriteOffs.slice(0, 5).map((item, index) => ( // Показываем топ-5
+                    {topWriteOffs.slice(0, 5).map((item, index) => (
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>

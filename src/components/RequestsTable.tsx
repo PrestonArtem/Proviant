@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession } from '@/components/SessionProvider';
+import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from './LoadingSpinner';
+import { format } from 'date-fns'; // Импортируем format
+import { ru } from 'date-fns/locale'; // Импортируем русскую локаль
 
 interface Request {
   id: string;
@@ -26,7 +28,8 @@ interface Request {
   unit: string;
   status: string;
   request_date: string;
-  profiles: { // Добавляем информацию о профиле пользователя
+  user_id: string; // Добавляем user_id для проверки прав
+  profiles: {
     first_name: string | null;
     last_name: string | null;
   } | null;
@@ -34,11 +37,11 @@ interface Request {
 
 interface RequestsTableProps {
   selectedDate: Date;
-  refreshTrigger: number; // Для принудительного обновления
+  refreshTrigger: number;
 }
 
 const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrigger }) => {
-  const { session } = useSession();
+  const { session, profile } = useSession(); // Получаем profile
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -50,11 +53,11 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
       }
 
       setLoading(true);
-      const formattedDate = selectedDate.toISOString().split('T')[0];
+      const formattedDate = format(selectedDate, 'yyyy-MM-dd'); // Используем format для даты
       const { data, error } = await supabase
         .from('requests')
-        .select('*, profiles(first_name, last_name)') // Выбираем все поля из requests и имя/фамилию из связанного профиля
-        .eq('request_date', formattedDate) // Фильтруем по дате
+        .select('*, profiles(first_name, last_name)')
+        .eq('request_date', formattedDate)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -70,20 +73,23 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     fetchRequests();
   }, [session, selectedDate, refreshTrigger]);
 
-  const handleDeleteRequest = async (requestId: string) => {
+  const handleDeleteRequest = async (requestId: string, requestUserId: string) => {
     setLoading(true);
-    const { error } = await supabase
-      .from('requests')
-      .delete()
-      .eq('id', requestId)
-      .eq('user_id', session?.user?.id); // Дополнительная проверка, чтобы пользователь мог удалить только свои заявки
+    let query = supabase.from('requests').delete().eq('id', requestId);
+
+    // Если текущий пользователь не админ, он может удалить только свои заявки
+    if (!isAdmin(profile?.role)) {
+      query = query.eq('user_id', session?.user?.id);
+    }
+    // Если текущий пользователь админ, он может удалить любую заявку (RLS это разрешает)
+
+    const { error } = await query;
 
     if (error) {
       console.error('Ошибка при удалении заявки:', error);
       toast.error('Ошибка при удалении заявки: ' + error.message);
     } else {
       toast.success('Заявка успешно удалена!');
-      // Обновляем список заявок, фильтруя удаленную
       setRequests(prevRequests => prevRequests.filter(req => req.id !== requestId));
     }
     setLoading(false);
@@ -119,7 +125,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
   return (
     <div className="overflow-x-auto">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {selectedDate.toLocaleDateString()}</h3>
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Заявки на {format(selectedDate, 'PPP', { locale: ru })}</h3>
         <Button onClick={handleCopyRequests} variant="outline" size="sm">
           <Copy className="h-4 w-4 mr-2" /> Копировать заявку
         </Button>
@@ -165,7 +171,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Отмена</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteRequest(request.id)}>Удалить</AlertDialogAction>
+                        <AlertDialogAction onClick={() => handleDeleteRequest(request.id, request.user_id)}>Удалить</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>

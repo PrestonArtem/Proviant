@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession, isAdmin } from '@/components/SessionProvider'; // Импортируем isAdmin
+import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
@@ -22,7 +22,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from './LoadingSpinner';
 
 const masterItemSchema = z.object({
   item_name: z.string().min(1, 'Название товара обязательно'),
@@ -82,8 +82,10 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     fetchMasterItems();
   }, []);
 
-  const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
-  const uniqueCategories = allCategories.filter(Boolean) as string[];
+  const uniqueCategories = useMemo(() => {
+    const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
+    return allCategories.filter(Boolean) as string[];
+  }, [masterItems]);
 
   const handleCategorySelectChange = (value: string) => {
     if (value === 'new-category') {
@@ -103,7 +105,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   };
 
   const onSubmit = async (data: MasterItemFormValues) => {
-    if (!isAdmin(profile?.role)) { // Используем isAdmin
+    if (!isAdmin(profile?.role)) {
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
@@ -133,12 +135,12 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   };
 
   const handleDeleteItem = async (itemId: string, itemName: string) => {
-    if (!isAdmin(profile?.role)) { // Используем isAdmin
+    if (!isAdmin(profile?.role)) {
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
 
-    setLoading(true);
+    setLoading(true); // Set loading for the delete operation
     const { error } = await supabase
       .from('master_items')
       .delete()
@@ -149,20 +151,22 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       toast.error('Ошибка при удалении товара: ' + error.message);
     } else {
       toast.success(`Товар "${itemName}" успешно удален!`);
-      fetchMasterItems();
+      // Optimistically update the UI or re-fetch
+      setMasterItems(prevItems => prevItems.filter(item => item.id !== itemId));
       onItemChange();
     }
-    setLoading(false);
+    setLoading(false); // Unset loading after delete and UI update
   };
 
   const handleUpdateItemCategory = async (itemId: string, newCategory: string) => {
-    if (!isAdmin(profile?.role)) { // Используем isAdmin
+    if (!isAdmin(profile?.role)) {
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
 
     const categoryToSave = newCategory === 'no-category' ? null : newCategory;
 
+    // Optimistic update
     setMasterItems(prevItems =>
       prevItems.map(item =>
         item.id === itemId ? { ...item, category: categoryToSave } : item
@@ -177,14 +181,14 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     if (error) {
       console.error('Ошибка при обновлении категории товара:', error);
       toast.error('Ошибка при обновлении категории товара: ' + error.message);
-      fetchMasterItems();
+      fetchMasterItems(); // Re-fetch on error to revert optimistic update
     } else {
       toast.success('Категория товара успешно обновлена!');
       onItemChange();
     }
   };
 
-  if (!isAdmin(profile?.role)) { // Используем isAdmin
+  if (!isAdmin(profile?.role)) {
     return <p className="text-center text-red-500 dark:text-red-400">У вас нет прав для доступа к этой функции.</p>;
   }
 

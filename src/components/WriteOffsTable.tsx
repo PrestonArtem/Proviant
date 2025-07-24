@@ -1,11 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession } from '@/components/SessionProvider';
+import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Copy } from 'lucide-react'; // Импортируем иконку Copy
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import { Copy, Trash2 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"; // Добавлен импорт всех AlertDialog компонентов
+import LoadingSpinner from './LoadingSpinner';
+import { format } from 'date-fns';
+import { ru } from 'date-fns/locale';
 
 interface WriteOff {
   id: string;
@@ -15,7 +28,8 @@ interface WriteOff {
   unit: string;
   reason: string;
   write_off_date: string;
-  profiles: { // Добавляем информацию о профиле пользователя
+  user_id: string;
+  profiles: {
     first_name: string | null;
     last_name: string | null;
   } | null;
@@ -23,11 +37,11 @@ interface WriteOff {
 
 interface WriteOffsTableProps {
   selectedDate: Date;
-  refreshTrigger: number; // Для принудительного обновления
+  refreshTrigger: number;
 }
 
 const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTrigger }) => {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const [writeOffs, setWriteOffs] = useState<WriteOff[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -39,11 +53,11 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
       }
 
       setLoading(true);
-      const formattedDate = selectedDate.toISOString().split('T')[0];
+      const formattedDate = format(selectedDate, 'yyyy-MM-dd');
       const { data, error } = await supabase
         .from('write_offs')
-        .select('*, profiles(first_name, last_name)') // Выбираем все поля из write_offs и имя/фамилию из связанного профиля
-        .eq('write_off_date', formattedDate) // Фильтруем по дате
+        .select('*, profiles(first_name, last_name)')
+        .eq('write_off_date', formattedDate)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -58,6 +72,26 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
 
     fetchWriteOffs();
   }, [session, selectedDate, refreshTrigger]);
+
+  const handleDeleteWriteOff = async (writeOffId: string, writeOffUserId: string) => {
+    setLoading(true);
+    let query = supabase.from('write_offs').delete().eq('id', writeOffId);
+
+    if (!isAdmin(profile?.role)) {
+      query = query.eq('user_id', session?.user?.id);
+    }
+
+    const { error } = await query;
+
+    if (error) {
+      console.error('Ошибка при удалении списания:', error);
+      toast.error('Ошибка при удалении списания: ' + error.message);
+    } else {
+      toast.success('Списание успешно удалено!');
+      setWriteOffs(prevWriteOffs => prevWriteOffs.filter(wo => wo.id !== writeOffId));
+    }
+    setLoading(false);
+  };
 
   const handleCopyWriteOffs = async () => {
     if (writeOffs.length === 0) {
@@ -89,7 +123,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
   return (
     <div className="overflow-x-auto">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Списания на {selectedDate.toLocaleDateString()}</h3>
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Списания на {format(selectedDate, 'PPP', { locale: ru })}</h3>
         <Button onClick={handleCopyWriteOffs} variant="outline" size="sm">
           <Copy className="h-4 w-4 mr-2" /> Копировать списания
         </Button>
@@ -105,12 +139,13 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
               <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
               <TableHead className="text-gray-900 dark:text-white">Причина</TableHead>
+              <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {writeOffs.map((writeOff) => (
               <TableRow key={writeOff.id}>
-                <TableCell className="text-gray-800 dark:text-gray-200">{new Date(writeOff.write_off_date).toLocaleDateString()}</TableCell>
+                <TableCell className="text-gray-800 dark:text-gray-200">{format(new Date(writeOff.write_off_date), 'PPP', { locale: ru })}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">
                   {writeOff.item_name}
                   {writeOff.profiles?.first_name && writeOff.profiles?.last_name && (
@@ -122,6 +157,27 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
                 <TableCell className="text-gray-800 dark:text-gray-200">{writeOff.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{writeOff.unit}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{writeOff.reason}</TableCell>
+                <TableCell>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" size="sm" className="h-8 w-8 p-0">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Вы уверены?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Это действие нельзя отменить. Вы действительно хотите удалить списание "{writeOff.item_name}"?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Отмена</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDeleteWriteOff(writeOff.id, writeOff.user_id)}>Удалить</AlertDialogAction> {/* Исправлена опечатка */}
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

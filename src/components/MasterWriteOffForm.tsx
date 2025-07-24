@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -16,7 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from './LoadingSpinner';
 
 // Определяем возможные причины списания
 const WRITE_OFF_REASONS = [
@@ -118,19 +118,23 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
   }, [setValue]);
 
   // Фильтруем товары по поисковому запросу перед группировкой
-  const filteredItems = masterItems.filter(item =>
-    item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredItems = useMemo(() => {
+    return masterItems.filter(item =>
+      item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [masterItems, searchTerm]);
 
   // Группируем отфильтрованные товары по категориям для отображения
-  const groupedItems = filteredItems.reduce((acc, item) => {
-    const category = item.category || 'Без категории'; // Если категория не указана, используем 'Без категории'
-    if (!acc[category]) {
-      acc[category] = [];
-    }
-    acc[category].push(item);
-    return acc;
-  }, {} as Record<string, MasterItem[]>);
+  const groupedItems = useMemo(() => {
+    return filteredItems.reduce((acc, item) => {
+      const category = item.category || 'Без категории';
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(item);
+      return acc;
+    }, {} as Record<string, MasterItem[]>);
+  }, [filteredItems]);
 
   const onSubmit = async (data: MasterWriteOffFormValues) => {
     if (!session?.user) {
@@ -166,13 +170,8 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     } else {
       toast.success('Списания успешно добавлены!');
 
-      // Увеличиваем order_count для каждого списанного товара
-      for (const wo of writeOffsToInsert) {
-        await supabase
-          .from('master_items')
-          .update({ order_count: (masterItems.find(item => item.id === wo.master_item_id)?.order_count || 0) + 1 })
-          .eq('id', wo.master_item_id);
-      }
+      // Увеличение order_count теперь обрабатывается триггером базы данных
+      // Удален клиентский код для обновления order_count
 
       // Сброс формы, сохраняя список товаров, но очищая количества и причины
       setValue('items', masterItems.map(item => ({

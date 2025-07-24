@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -15,7 +15,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from './LoadingSpinner';
 
 // Схема для одного элемента в списке товаров
 const itemSchema = z.object({
@@ -88,20 +88,24 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     fetchMasterItems();
   }, [setValue]);
 
-  // Фильтруем товары по поисковому запросу перед группировкой
-  const filteredItems = masterItems.filter(item =>
-    item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Мемоизируем отфильтрованные товары
+  const filteredItems = useMemo(() => {
+    return masterItems.filter(item =>
+      item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [masterItems, searchTerm]);
 
-  // Группируем отфильтрованные товары по категориям для отображения
-  const groupedItems = filteredItems.reduce((acc, item) => {
-    const category = item.category || 'Без категории'; // Если категория не указана, используем 'Без категории'
-    if (!acc[category]) {
-      acc[category] = [];
-    }
-    acc[category].push(item);
-    return acc;
-  }, {} as Record<string, MasterItem[]>);
+  // Мемоизируем сгруппированные товары
+  const groupedItems = useMemo(() => {
+    return filteredItems.reduce((acc, item) => {
+      const category = item.category || 'Без категории';
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(item);
+      return acc;
+    }, {} as Record<string, MasterItem[]>);
+  }, [filteredItems]);
 
   const onSubmit = async (data: MasterRequestFormValues) => {
     if (!session?.user) {
@@ -136,13 +140,8 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     } else {
       toast.success('Заявки успешно добавлены!');
       
-      // Увеличиваем order_count для каждого заказанного товара
-      for (const req of requestsToInsert) {
-        await supabase
-          .from('master_items')
-          .update({ order_count: (masterItems.find(item => item.id === req.master_item_id)?.order_count || 0) + 1 })
-          .eq('id', req.master_item_id);
-      }
+      // Увеличение order_count теперь обрабатывается триггером базы данных
+      // Удален клиентский код для обновления order_count
 
       // Сброс формы, сохраняя список товаров, но очищая количества
       setValue('items', masterItems.map(item => ({
