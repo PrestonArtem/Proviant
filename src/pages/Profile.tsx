@@ -11,8 +11,10 @@ interface Profile {
   id: string;
   first_name: string | null;
   last_name: string | null;
-  role: string; // Добавляем поле role
+  role: string;
   avatar_url: string | null;
+  is_blocked: boolean; // Добавляем is_blocked
+  last_online_at: string | null; // Добавляем last_online_at
 }
 
 const ProfilePage = () => {

@@ -26,6 +26,9 @@ const Header = () => {
         <Link to="/profile" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
           Профиль
         </Link>
+        <Link to="/participants" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
+          Участники
+        </Link>
       </nav>
       <Button onClick={handleLogout} variant="outline">
         Выйти

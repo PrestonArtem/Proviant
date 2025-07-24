@@ -7,20 +7,22 @@ interface Profile {
   id: string;
   first_name: string | null;
   last_name: string | null;
-  role: string; // Добавляем поле role
+  role: string;
   avatar_url: string | null;
+  is_blocked: boolean; // Добавляем is_blocked
+  last_online_at: string | null; // Добавляем last_online_at
 }
 
 interface SessionContextType {
   session: Session | null;
-  profile: Profile | null; // Добавляем профиль
+  profile: Profile | null;
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null); // Состояние для профиля
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,7 +31,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const fetchProfile = async (userId: string) => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, role, avatar_url')
+        .select('id, first_name, last_name, role, avatar_url, is_blocked, last_online_at') // Выбираем новые поля
         .eq('id', userId)
         .single();
 
@@ -46,12 +48,12 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLoading(false);
 
       if (currentSession) {
-        await fetchProfile(currentSession.user.id); // Загружаем профиль при наличии сессии
+        await fetchProfile(currentSession.user.id);
         if (location.pathname === '/login') {
           navigate('/');
         }
       } else {
-        setProfile(null); // Очищаем профиль при выходе
+        setProfile(null);
         if (location.pathname !== '/login') {
           navigate('/login');
         }
