@@ -4,9 +4,7 @@ import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Trash2, Copy } from 'lucide-react'; // Импортируем иконку Copy
-import { format } from 'date-fns'; // Импортируем format для форматирования даты
-import { ru } from 'date-fns/locale'; // Импортируем русскую локаль для даты
+import { Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -87,19 +85,6 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     setLoading(false);
   };
 
-  const handleCopyRequest = async (request: Request) => {
-    const formattedDate = format(new Date(request.request_date), 'dd.MM.yyyy', { locale: ru });
-    const textToCopy = `Заявка на ${formattedDate}:\n${request.item_name} - ${request.quantity} ${request.unit}`;
-    
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      toast.success('Заявка скопирована в буфер обмена!');
-    } catch (err) {
-      console.error('Ошибка при копировании заявки:', err);
-      toast.error('Не удалось скопировать заявку. Пожалуйста, попробуйте еще раз.');
-    }
-  };
-
   if (loading) {
     return <div className="text-center text-gray-600 dark:text-gray-400">Загрузка заявок...</div>;
   }
@@ -128,16 +113,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.status}</TableCell>
-                <TableCell className="flex space-x-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-8 w-8 p-0" 
-                    onClick={() => handleCopyRequest(request)}
-                    title="Копировать заявку"
-                  >
-                    <Copy className="h-4 w-4" />
-                  </Button>
+                <TableCell>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" size="sm" className="h-8 w-8 p-0">
