@@ -11,55 +11,35 @@ interface Profile {
   id: string;
   first_name: string | null;
   last_name: string | null;
+  role: string; // Добавляем поле role
   avatar_url: string | null;
 }
 
 const ProfilePage = () => {
-  const { session } = useSession();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const { session, profile: sessionProfile } = useSession(); // Получаем профиль из контекста
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Лог для отслеживания состояния avatarFile
   useEffect(() => {
-    console.log('Current avatarFile state:', avatarFile);
-  }, [avatarFile]);
-
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (session?.user) {
-        setLoading(true);
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('first_name, last_name, avatar_url')
-          .eq('id', session.user.id)
-          .single();
-
-        if (error) {
-          console.error('Error fetching profile:', error);
-          toast.error('Ошибка при загрузке профиля.');
-        } else if (data) {
-          setProfile({ ...data, id: session.user.id });
-          setFirstName(data.first_name || '');
-          setLastName(data.last_name || '');
-          if (data.avatar_url) {
-            const { data: publicUrlData } = supabase.storage
-              .from('avatars')
-              .getPublicUrl(data.avatar_url);
-            setAvatarUrl(publicUrlData.publicUrl);
-          } else {
-            setAvatarUrl(null);
-          }
-        }
-        setLoading(false);
+    if (sessionProfile) {
+      setFirstName(sessionProfile.first_name || '');
+      setLastName(sessionProfile.last_name || '');
+      if (sessionProfile.avatar_url) {
+        const { data: publicUrlData } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(sessionProfile.avatar_url);
+        setAvatarUrl(publicUrlData.publicUrl);
+      } else {
+        setAvatarUrl(null);
       }
-    };
-
-    fetchProfile();
-  }, [session]);
+      setLoading(false);
+    } else if (!session) {
+      setLoading(false); // Если нет сессии, то и профиля нет, завершаем загрузку
+    }
+  }, [sessionProfile, session]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,12 +47,9 @@ const ProfilePage = () => {
 
     setLoading(true);
 
-    let newAvatarPath: string | null = profile?.avatar_url || null;
-
-    console.log('handleUpdateProfile called. avatarFile before check:', avatarFile);
+    let newAvatarPath: string | null = sessionProfile?.avatar_url || null;
 
     if (avatarFile) {
-      console.log('Avatar file found, attempting upload:', avatarFile.name);
       const fileExt = avatarFile.name.split('.').pop();
       const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
       const filePath = `${fileName}`;
@@ -91,9 +68,6 @@ const ProfilePage = () => {
         return;
       }
       newAvatarPath = filePath;
-      console.log('Avatar uploaded successfully. New path:', newAvatarPath);
-    } else {
-      console.log('No new avatar file selected.');
     }
 
     const { error: updateError } = await supabase
@@ -106,6 +80,7 @@ const ProfilePage = () => {
       toast.error('Ошибка при обновлении профиля: ' + updateError.message);
     } else {
       toast.success('Профиль успешно обновлен!');
+      // Обновляем URL аватара после успешного обновления
       if (newAvatarPath) {
         const { data: publicUrlData } = supabase.storage
           .from('avatars')
@@ -114,7 +89,7 @@ const ProfilePage = () => {
       } else {
         setAvatarUrl(null);
       }
-      setAvatarFile(null);
+      setAvatarFile(null); // Сбрасываем выбранный файл аватара
     }
     setLoading(false);
   };
@@ -123,8 +98,8 @@ const ProfilePage = () => {
     return <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">Загрузка профиля...</div>;
   }
 
-  if (!session) {
-    return null;
+  if (!session || !sessionProfile) {
+    return null; // SessionProvider will handle redirection
   }
 
   return (
@@ -176,6 +151,10 @@ const ProfilePage = () => {
           <div>
             <Label htmlFor="email">Email</Label>
             <Input id="email" type="email" value={session.user.email} disabled className="bg-gray-100 dark:bg-gray-700" />
+          </div>
+          <div>
+            <Label htmlFor="role">Роль</Label>
+            <Input id="role" type="text" value={sessionProfile.role} disabled className="bg-gray-100 dark:bg-gray-700 font-bold" />
           </div>
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Сохранение...' : 'Сохранить изменения'}

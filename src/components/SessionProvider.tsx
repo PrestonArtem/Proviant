@@ -3,40 +3,66 @@ import { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 
+interface Profile {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  role: string; // Добавляем поле role
+  avatar_url: string | null;
+}
+
 interface SessionContextType {
   session: Session | null;
+  profile: Profile | null; // Добавляем профиль
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null); // Состояние для профиля
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    const fetchProfile = async (userId: string) => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, role, avatar_url')
+        .eq('id', userId)
+        .single();
+
+      if (error) {
+        console.error('Error fetching profile:', error);
+        setProfile(null);
+      } else {
+        setProfile(data);
+      }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
       setSession(currentSession);
       setLoading(false);
 
       if (currentSession) {
-        // User is logged in
+        await fetchProfile(currentSession.user.id); // Загружаем профиль при наличии сессии
         if (location.pathname === '/login') {
-          navigate('/'); // Redirect to home if on login page
+          navigate('/');
         }
       } else {
-        // User is not logged in
+        setProfile(null); // Очищаем профиль при выходе
         if (location.pathname !== '/login') {
-          navigate('/login'); // Redirect to login if not on login page
+          navigate('/login');
         }
       }
     });
 
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+    supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       setSession(initialSession);
       setLoading(false);
       if (initialSession) {
+        await fetchProfile(initialSession.user.id);
         if (location.pathname === '/login') {
           navigate('/');
         }
@@ -55,7 +81,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   return (
-    <SessionContext.Provider value={{ session }}>
+    <SessionContext.Provider value={{ session, profile }}>
       {children}
     </SessionContext.Provider>
   );
