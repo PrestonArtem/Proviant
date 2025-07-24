@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { User } from '@supabase/supabase-js';
+// Тип User больше не нужен напрямую, так как мы получаем данные через Edge Function
 
 interface UserProfile {
   id: string;
@@ -43,14 +43,15 @@ const Participants: React.FC = () => {
       return;
     }
 
-    let authUsers: User[] = [];
-    const { data: authUsersData, error: authUsersError } = await supabase.auth.admin.listUsers();
+    // Вызываем Edge Function для получения email пользователей
+    const { data: authUsersResponse, error: authUsersError } = await supabase.functions.invoke('list-users-with-emails');
 
+    let authUsers: { id: string; email: string }[] = [];
     if (authUsersError) {
-      console.error('Ошибка при загрузке пользователей аутентификации:', authUsersError);
+      console.error('Ошибка при загрузке пользователей аутентификации через Edge Function:', authUsersError);
       toast.error('Ошибка при загрузке данных пользователей: ' + authUsersError.message);
-    } else if (authUsersData && authUsersData.users) {
-      authUsers = authUsersData.users;
+    } else if (authUsersResponse) {
+      authUsers = authUsersResponse as { id: string; email: string }[];
     }
 
     const usersWithEmail = profilesData.map(profile => {
