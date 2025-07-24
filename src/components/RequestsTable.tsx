@@ -4,7 +4,7 @@ import { useSession } from '@/components/SessionProvider';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Trash2, Copy } from 'lucide-react'; // Добавляем иконку Copy
+import { Trash2, Copy } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,10 @@ interface Request {
   unit: string;
   status: string;
   request_date: string;
+  profiles: { // Добавляем информацию о профиле пользователя
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
 }
 
 interface RequestsTableProps {
@@ -48,9 +52,8 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
       const formattedDate = selectedDate.toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('requests')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('request_date', formattedDate)
+        .select('*, profiles(first_name, last_name)') // Выбираем все поля из requests и имя/фамилию из связанного профиля
+        .eq('request_date', formattedDate) // Фильтруем по дате
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -131,7 +134,14 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
           <TableBody>
             {requests.map((request) => (
               <TableRow key={request.id}>
-                <TableCell className="text-gray-800 dark:text-gray-200">{request.item_name}</TableCell>
+                <TableCell className="text-gray-800 dark:text-gray-200">
+                  {request.item_name}
+                  {request.profiles?.first_name && request.profiles?.last_name && (
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 opacity-50">
+                      ({request.profiles.first_name} {request.profiles.last_name})
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.quantity}</TableCell>
                 <TableCell className="text-gray-800 dark:text-gray-200">{request.unit}</TableCell>
                 <TableCell>
