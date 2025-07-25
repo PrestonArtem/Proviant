@@ -15,7 +15,7 @@ interface UserProfile {
   first_name: string | null;
   last_name: string | null;
   role: string;
-  avatar_url: string | null;
+  // avatar_url: string | null; // Удален, так как его нет в БД
   is_blocked: boolean;
   last_online_at: string | null;
   email: string;
@@ -33,7 +33,7 @@ const Participants: React.FC = () => {
     setLoading(true);
     const { data: profilesData, error: profilesError } = await supabase
       .from('profiles')
-      .select('id, first_name, last_name, role, avatar_url, is_blocked, last_online_at');
+      .select('id, first_name, last_name, role, is_blocked, last_online_at'); // Удален avatar_url
 
     if (profilesError) {
       console.error('Ошибка при загрузке профилей:', profilesError);
