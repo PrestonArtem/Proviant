@@ -2,7 +2,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate, useLocation } from 'react-router-dom';
-import LoadingSpinner from './LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from './LoadingSpinner';
 
 interface Profile {
   id: string;
@@ -10,8 +10,8 @@ interface Profile {
   last_name: string | null;
   role: string;
   avatar_url: string | null;
-  is_blocked: boolean; // Добавляем is_blocked
-  last_online_at: string | null; // Добавляем last_online_at
+  is_blocked: boolean;
+  last_online_at: string | null;
 }
 
 interface SessionContextType {
@@ -21,7 +21,6 @@ interface SessionContextType {
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
-// Вспомогательная функция для проверки административных ролей
 export const isAdmin = (role: string | undefined | null) => {
   return role === 'Су-шеф' || role === 'Шеф повар';
 };
@@ -37,15 +36,27 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const fetchProfile = async (userId: string) => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, role, avatar_url, is_blocked, last_online_at') // Выбираем новые поля
+        .select('id, first_name, last_name, role, avatar_url, is_blocked, last_online_at')
         .eq('id', userId)
         .single();
 
       if (error) {
         console.error('Error fetching profile:', error);
         setProfile(null);
+        // Если профиль не найден или ошибка, и пользователь не на странице логина/блокировки, перенаправляем на логин
+        if (location.pathname !== '/login' && location.pathname !== '/blocked') {
+          navigate('/login');
+        }
       } else {
         setProfile(data);
+        if (data.is_blocked) {
+          // Если пользователь заблокирован, разлогиниваем его и перенаправляем на страницу блокировки
+          await supabase.auth.signOut(); // Очищаем сессию
+          navigate('/blocked');
+        } else if (location.pathname === '/login' || location.pathname === '/blocked') {
+          // Если пользователь не заблокирован и находится на странице логина/блокировки, перенаправляем на главную
+          navigate('/');
+        }
       }
     };
 
@@ -55,27 +66,23 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (currentSession) {
         await fetchProfile(currentSession.user.id);
-        if (location.pathname === '/login') {
-          navigate('/');
-        }
       } else {
         setProfile(null);
-        if (location.pathname !== '/login') {
+        // Если нет сессии и пользователь не на странице логина/блокировки, перенаправляем на логин
+        if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       }
     });
 
+    // Инициализация при загрузке
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       setSession(initialSession);
       setLoading(false);
       if (initialSession) {
         await fetchProfile(initialSession.user.id);
-        if (location.pathname === '/login') {
-          navigate('/');
-        }
       } else {
-        if (location.pathname !== '/login') {
+        if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       }
