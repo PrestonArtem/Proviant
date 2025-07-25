@@ -41,6 +41,9 @@ const Header = () => {
         <Link to="/reports" className="text-sm md:text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 px-2 md:px-0">
           Отчеты
         </Link>
+        <Link to="/select-establishment" className="text-sm md:text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 px-2 md:px-0">
+          Заведения
+        </Link>
       </nav>
       <div className="flex items-center space-x-4">
         <EstablishmentSwitcher /> {/* Добавляем переключатель заведений */}
