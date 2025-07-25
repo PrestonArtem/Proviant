@@ -122,10 +122,20 @@
   100% {
     transform: rotate(360deg);
     opacity: 1;
-    filter: drop-shadow(0 0 0px rgba(0, 0, 0, 0));
+    filter: drop_shadow(0 0 0px rgba(0, 0, 0, 0));
   }
 }
 
 .animate-knife-spin-fade {
   animation: knife-spin-fade 2s linear infinite;
+}
+
+/* Custom CSS to hide scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
