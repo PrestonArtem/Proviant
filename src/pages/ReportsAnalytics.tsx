@@ -152,9 +152,9 @@ const ReportsAnalytics: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="bg-white dark:bg-gray-800">
-            <CardHeader className="flex flex-row items-center space-x-2 pb-2"> {/* Добавлены flex-row и items-center */}
-              <BarChart2 className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {/* Иконка */}
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg">
+            <CardHeader className="flex flex-row items-center space-x-2 pb-2">
+              <BarChart2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Общая статистика</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-gray-800 dark:text-gray-200">
@@ -163,9 +163,9 @@ const ReportsAnalytics: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-white dark:bg-gray-800">
-            <CardHeader className="flex flex-row items-center space-x-2 pb-2"> {/* Добавлены flex-row и items-center */}
-              <ListOrdered className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {/* Иконка */}
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg">
+            <CardHeader className="flex flex-row items-center space-x-2 pb-2">
+              <ListOrdered className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Топ запрашиваемых товаров</CardTitle>
             </CardHeader>
             <CardContent>
@@ -192,9 +192,9 @@ const ReportsAnalytics: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-white dark:bg-gray-800 md:col-span-2">
-            <CardHeader className="flex flex-row items-center space-x-2 pb-2"> {/* Добавлены flex-row и items-center */}
-              <MinusCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {/* Иконка */}
+          <Card className="bg-white dark:bg-gray-800 md:col-span-2 border border-gray-200 dark:border-gray-700 shadow-lg">
+            <CardHeader className="flex flex-row items-center space-x-2 pb-2">
+              <MinusCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Топ списываемых товаров</CardTitle>
             </CardHeader>
             <CardContent>
