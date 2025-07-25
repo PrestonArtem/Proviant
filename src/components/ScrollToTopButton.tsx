@@ -7,7 +7,7 @@ const ScrollToTopButton: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
 
   const toggleVisibility = () => {
-    if (window.scrollY > 100) { // Показать кнопку после прокрутки на 100px вниз (изменено с 300px)
+    if (window.scrollY > 100) {
       setIsVisible(true);
     } else {
       setIsVisible(false);
@@ -32,10 +32,10 @@ const ScrollToTopButton: React.FC = () => {
     <Button
       onClick={scrollToTop}
       className={cn(
-        "fixed bottom-4 right-4 p-2 rounded-full shadow-lg transition-opacity duration-300",
-        isVisible ? "opacity-100" : "opacity-0 pointer-events-none" // Скрыть и отключить события указателя, когда не виден
+        "fixed bottom-4 left-4 p-2 rounded-full shadow-lg transition-opacity duration-300 z-50", // Изменено right-4 на left-4 и добавлен z-50
+        isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
       )}
-      size="icon" // Сделать ее маленькой кнопкой-иконкой
+      size="icon"
     >
       <ArrowUp className="h-5 w-5" />
     </Button>
