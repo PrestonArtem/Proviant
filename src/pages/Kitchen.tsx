@@ -34,13 +34,13 @@ const Kitchen = () => {
 
       <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center">
         <div className="text-center p-8 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg mb-8 w-full">
-          <h1 className="text-4xl font-bold mb-4 text-gray-900 dark:text-white">Добро пожаловать на Кухню!</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-4 text-gray-900 dark:text-white">Добро пожаловать на Кухню!</h1> {/* Изменено text-4xl на text-3xl md:text-4xl */}
           <p className="text-xl text-gray-600 dark:text-gray-400 mb-6">
             Управляйте заявками и списаниями.
           </p>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-start gap-8 w-full"> {/* Добавлено md:items-start */}
+        <div className="flex flex-col md:flex-row md:items-start gap-8 w-full">
           <div className="md:w-1/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4 flex flex-col items-center">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Выберите дату</h2>
             <DateSelector selectedDate={selectedDate} onSelectDate={setSelectedDate} />
@@ -48,11 +48,11 @@ const Kitchen = () => {
 
           <div className="md:w-2/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4">
             <Tabs defaultValue="requests" className="w-full">
-              <TabsList className={`grid w-full ${isAdmin(profile?.role) ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                <TabsTrigger value="requests">Заявка</TabsTrigger>
-                <TabsTrigger value="write_offs">Списания</TabsTrigger>
+              <TabsList className={`flex w-full overflow-x-auto whitespace-nowrap no-scrollbar ${isAdmin(profile?.role) ? 'md:grid md:grid-cols-3' : 'md:grid md:grid-cols-2'}`}> {/* Изменено на flex и overflow-x-auto для мобильных */}
+                <TabsTrigger value="requests" className="flex-shrink-0">Заявка</TabsTrigger>
+                <TabsTrigger value="write_offs" className="flex-shrink-0">Списания</TabsTrigger>
                 {isAdmin(profile?.role) && (
-                  <TabsTrigger value="manage_items">Управление товарами</TabsTrigger>
+                  <TabsTrigger value="manage_items" className="flex-shrink-0">Управление товарами</TabsTrigger>
                 )}
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
