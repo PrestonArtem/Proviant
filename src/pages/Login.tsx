@@ -1,8 +1,12 @@
+import React, { useState } from 'react';
 import { Auth } from '@supabase/auth-ui-react';
 import { ThemeSupa } from '@supabase/auth-ui-shared';
 import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
 
 const Login = () => {
+  const [currentAuthView, setCurrentAuthView] = useState<'sign_in' | 'sign_up' | 'forgotten_password'>('sign_in');
+
   const localization = {
     variables: {
       sign_in: {
@@ -12,7 +16,7 @@ const Login = () => {
         password_input_placeholder: 'Ваш Пароль',
         button_label: 'Войти',
         social_provider_text: 'Войти с помощью {{provider}}',
-        link_text: 'Уже есть аккаунт? Войти',
+        link_text: '', // Скрываем внутреннюю ссылку "Нет аккаунта? Зарегистрироваться"
       },
       sign_up: {
         email_label: 'Ваш Email',
@@ -21,14 +25,14 @@ const Login = () => {
         password_input_placeholder: 'Ваш Пароль',
         button_label: 'Зарегистрироваться',
         social_provider_text: 'Зарегистрироваться с помощью {{provider}}',
-        link_text: 'Нет аккаунта? Зарегистрироваться',
+        link_text: '', // Скрываем внутреннюю ссылку "Уже есть аккаунт? Войти"
       },
       forgotten_password: {
         email_label: 'Ваш Email',
         password_label: 'Ваш Пароль',
         email_input_placeholder: 'Ваш Email',
         button_label: 'Отправить инструкции по сбросу',
-        link_text: 'Забыли пароль?',
+        link_text: '', // Скрываем внутреннюю ссылку "Забыли пароль?"
       },
       update_password: {
         password_label: 'Новый Пароль',
@@ -38,14 +42,14 @@ const Login = () => {
       magic_link: {
         email_input_placeholder: 'Ваш Email',
         button_label: 'Отправить ссылку для входа',
-        link_text: 'Отправить ссылку для входа',
+        link_text: '',
       },
       verify_otp: {
         email_input_placeholder: 'Ваш Email',
         phone_input_placeholder: 'Ваш номер телефона',
         token_input_placeholder: 'Код подтверждения',
         button_label: 'Подтвердить',
-        link_text: 'Подтвердить код',
+        link_text: '',
       },
     },
     messages: {
@@ -53,8 +57,8 @@ const Login = () => {
       sign_up_text: 'Регистрация',
       forgot_password_text: 'Забыли пароль?',
       update_password_text: 'Обновить пароль',
-      link_text: 'Уже есть аккаунт? Войти',
-      no_account_text: 'Нет аккаунта? Зарегистрироваться',
+      link_text: '',
+      no_account_text: '',
       social_continue_with: 'Продолжить с {{provider}}',
       email_otp_text: 'Войти с помощью одноразового кода',
       phone_otp_text: 'Войти с помощью одноразового кода по телефону',
@@ -73,10 +77,30 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
       <div className="w-full max-w-md p-8 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
-        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white">Вход / Регистрация</h2>
+        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white">
+          {currentAuthView === 'sign_in' ? 'Вход' : currentAuthView === 'sign_up' ? 'Регистрация' : 'Восстановление пароля'}
+        </h2>
+
+        <div className="flex justify-center gap-4 mb-4">
+          <Button
+            onClick={() => setCurrentAuthView('sign_in')}
+            variant={currentAuthView === 'sign_in' ? 'default' : 'outline'}
+            className="w-1/2"
+          >
+            Вход
+          </Button>
+          <Button
+            onClick={() => setCurrentAuthView('sign_up')}
+            variant={currentAuthView === 'sign_up' ? 'default' : 'outline'}
+            className="w-1/2"
+          >
+            Регистрация
+          </Button>
+        </div>
+
         <Auth
           supabaseClient={supabase}
-          providers={[]} // Вы можете добавить 'google', 'github' и т.д. здесь
+          providers={[]}
           appearance={{
             theme: ThemeSupa,
             variables: {
@@ -88,9 +112,28 @@ const Login = () => {
               },
             },
           }}
-          theme="light" // Используйте 'dark', если ваше приложение поддерживает темную тему
-          localization={localization} // Добавляем локализацию
+          theme="light"
+          localization={localization}
+          view={currentAuthView} // Управляем отображаемой формой извне
         />
+        {currentAuthView !== 'forgotten_password' && (
+          <Button
+            variant="link"
+            onClick={() => setCurrentAuthView('forgotten_password')}
+            className="w-full text-center text-sm text-blue-600 dark:text-blue-400"
+          >
+            Забыли пароль?
+          </Button>
+        )}
+        {currentAuthView === 'forgotten_password' && (
+          <Button
+            variant="link"
+            onClick={() => setCurrentAuthView('sign_in')}
+            className="w-full text-center text-sm text-blue-600 dark:text-blue-400"
+          >
+            Вернуться ко входу
+          </Button>
+        )}
       </div>
     </div>
   );
