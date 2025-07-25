@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface ReportItem {
@@ -15,19 +13,14 @@ interface ReportItem {
   total_quantity: number;
 }
 
-// Новый интерфейс для сырых данных, получаемых из Supabase
-interface RawDataItem {
-  item_name: string;
-  unit: string;
-  quantity: number;
-}
-
 const ReportsAnalytics: React.FC = () => {
   const { session } = useSession();
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'7_days' | '30_days' | '365_days'>('7_days');
-  const [rawRequestsData, setRawRequestsData] = useState<RawDataItem[]>([]); // Использован RawDataItem[]
-  const [rawWriteOffsData, setRawWriteOffsData] = useState<RawDataItem[]>([]); // Использован RawDataItem[]
+  const [topRequests, setTopRequests] = useState<ReportItem[]>([]);
+  const [topWriteOffs, setTopWriteOffs] = useState<ReportItem[]>([]);
+  const [totalRequestEntries, setTotalRequestEntries] = useState(0);
+  const [totalWriteOffEntries, setTotalWriteOffEntries] = useState(0);
 
   const fetchReports = async () => {
     if (!session?.user) {
@@ -36,88 +29,88 @@ const ReportsAnalytics: React.FC = () => {
     }
 
     setLoading(true);
-    const now = new Date();
-    let startDate: Date;
 
-    switch (period) {
-      case '7_days':
-        startDate = new Date(now.setDate(now.getDate() - 7));
-        break;
-      case '30_days':
-        startDate = new Date(now.setMonth(now.getMonth() - 1));
-        break;
-      case '365_days':
-        startDate = new Date(now.setFullYear(now.getFullYear() - 1));
-        break;
-      default:
-        startDate = new Date(now.setDate(now.getDate() - 7));
+    try {
+      // Fetch aggregated requests
+      const { data: requestsData, error: requestsError } = await supabase.functions.invoke('get-top-requests', {
+        body: { period },
+      });
+
+      if (requestsError) {
+        console.error('Ошибка при загрузке агрегированных заявок:', requestsError);
+        toast.error('Ошибка при загрузке данных заявок: ' + requestsError.message);
+        setTopRequests([]);
+      } else {
+        setTopRequests(requestsData as ReportItem[] || []);
+      }
+
+      // Fetch aggregated write-offs
+      const { data: writeOffsData, error: writeOffsError } = await supabase.functions.invoke('get-top-write-offs', {
+        body: { period },
+      });
+
+      if (writeOffsError) {
+        console.error('Ошибка при загрузке агрегированных списаний:', writeOffsError);
+        toast.error('Ошибка при загрузке данных списаний: ' + writeOffsError.message);
+        setTopWriteOffs([]);
+      } else {
+        setTopWriteOffs(writeOffsData as ReportItem[] || []);
+      }
+
+      // Fetch total entries (still client-side for simplicity, could be another Edge Function)
+      const now = new Date();
+      let startDate: Date;
+
+      switch (period) {
+        case '7_days':
+          startDate = new Date(now.setDate(now.getDate() - 7));
+          break;
+        case '30_days':
+          startDate = new Date(now.setMonth(now.getMonth() - 1));
+          break;
+        case '365_days':
+          startDate = new Date(now.setFullYear(now.getFullYear() - 1));
+          break;
+        default:
+          startDate = new Date(now.setDate(now.getDate() - 7));
+      }
+      const formattedStartDate = startDate.toISOString();
+
+      const { count: requestsCount, error: countRequestsError } = await supabase
+        .from('requests')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', formattedStartDate);
+
+      if (countRequestsError) {
+        console.error('Error fetching requests count:', countRequestsError);
+        setTotalRequestEntries(0);
+      } else {
+        setTotalRequestEntries(requestsCount || 0);
+      }
+
+      const { count: writeOffsCount, error: countWriteOffsError } = await supabase
+        .from('write_offs')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', formattedStartDate);
+
+      if (countWriteOffsError) {
+        console.error('Error fetching write-offs count:', countWriteOffsError);
+        setTotalWriteOffEntries(0);
+      } else {
+        setTotalWriteOffEntries(writeOffsCount || 0);
+      }
+
+    } catch (error: any) {
+      console.error('Unexpected error fetching reports:', error);
+      toast.error('Произошла непредвиденная ошибка при загрузке отчетов: ' + error.message);
+    } finally {
+      setLoading(false);
     }
-
-    const formattedStartDate = startDate.toISOString();
-
-    // Fetch requests data
-    const { data: requestsData, error: requestsError } = await supabase
-      .from('requests')
-      .select('item_name, unit, quantity')
-      .gte('created_at', formattedStartDate);
-
-    if (requestsError) {
-      console.error('Ошибка при загрузке заявок для отчета:', requestsError);
-      toast.error('Ошибка при загрузке данных заявок: ' + requestsError.message);
-      setRawRequestsData([]);
-    } else {
-      setRawRequestsData(requestsData || []);
-    }
-
-    // Fetch write-off data
-    const { data: writeOffsData, error: writeOffsError } = await supabase
-      .from('write_offs')
-      .select('item_name, unit, quantity')
-      .gte('created_at', formattedStartDate);
-
-    if (writeOffsError) {
-      console.error('Ошибка при загрузке списаний для отчета:', writeOffsError);
-      toast.error('Ошибка при загрузке данных списаний: ' + writeOffsError.message);
-      setRawWriteOffsData([]);
-    } else {
-      setRawWriteOffsData(writeOffsData || []);
-    }
-
-    setLoading(false);
   };
 
   useEffect(() => {
     fetchReports();
   }, [session, period]);
-
-  // Мемоизация агрегированных данных для заявок
-  const topRequests = useMemo(() => {
-    const aggregatedRequests = rawRequestsData.reduce((acc, req) => {
-      const key = `${req.item_name}-${req.unit}`;
-      if (!acc[key]) {
-        acc[key] = { item_name: req.item_name, unit: req.unit, total_quantity: 0 };
-      }
-      acc[key].total_quantity += req.quantity;
-      return acc;
-    }, {} as Record<string, ReportItem>);
-    return Object.values(aggregatedRequests).sort((a, b) => b.total_quantity - a.total_quantity);
-  }, [rawRequestsData]);
-
-  // Мемоизация агрегированных данных для списаний
-  const topWriteOffs = useMemo(() => {
-    const aggregatedWriteOffs = rawWriteOffsData.reduce((acc, wo) => {
-      const key = `${wo.item_name}-${wo.unit}`;
-      if (!acc[key]) {
-        acc[key] = { item_name: wo.item_name, unit: wo.unit, total_quantity: 0 };
-      }
-      acc[key].total_quantity += wo.quantity;
-      return acc;
-    }, {} as Record<string, ReportItem>);
-    return Object.values(aggregatedWriteOffs).sort((a, b) => b.total_quantity - a.total_quantity);
-  }, [rawWriteOffsData]);
-
-  const totalRequestEntries = rawRequestsData.length;
-  const totalWriteOffEntries = rawWriteOffsData.length;
 
   if (loading) {
     return (
@@ -128,7 +121,7 @@ const ReportsAnalytics: React.FC = () => {
   }
 
   if (!session) {
-    return null;
+    return null; // SessionProvider will handle redirection
   }
 
   return (
@@ -176,7 +169,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topRequests.slice(0, 5).map((item, index) => (
+                    {topRequests.slice(0, 5).map((item, index) => ( // Показываем топ-5
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>
@@ -204,7 +197,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topWriteOffs.slice(0, 5).map((item, index) => (
+                    {topWriteOffs.slice(0, 5).map((item, index) => ( // Показываем топ-5
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>
