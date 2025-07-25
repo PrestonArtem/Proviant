@@ -64,7 +64,7 @@ const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate 
           <Button
             variant={"outline"}
             className={cn(
-              "w-[280px] justify-start text-left font-normal mt-4",
+              "w-full justify-start text-left font-normal mt-4", // Изменено w-[280px] на w-full
               !selectedDate && "text-muted-foreground"
             )}
           >

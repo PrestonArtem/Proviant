@@ -40,7 +40,7 @@ const Kitchen = () => {
           </p>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-8 w-full items-stretch"> {/* Добавлено items-stretch */}
+        <div className="flex flex-col md:flex-row gap-8 w-full"> {/* Удалено items-stretch */}
           <div className="md:w-1/3 bg-white dark:bg-gray-800 bg-opacity-80 dark:bg-opacity-80 rounded-lg shadow-lg p-4 flex flex-col items-center">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Выберите дату</h2>
             <DateSelector selectedDate={selectedDate} onSelectDate={setSelectedDate} />
