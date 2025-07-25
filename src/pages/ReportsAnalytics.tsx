@@ -32,6 +32,7 @@ const ReportsAnalytics: React.FC = () => {
 
     try {
       // Fetch aggregated requests
+      console.log(`Fetching top requests for period: ${period}`);
       const { data: requestsData, error: requestsError } = await supabase.functions.invoke('get-top-requests', {
         body: { period },
       });
@@ -41,10 +42,12 @@ const ReportsAnalytics: React.FC = () => {
         toast.error('Ошибка при загрузке данных заявок: ' + requestsError.message);
         setTopRequests([]);
       } else {
+        console.log('Top requests data received:', requestsData);
         setTopRequests(requestsData as ReportItem[] || []);
       }
 
       // Fetch aggregated write-offs
+      console.log(`Fetching top write-offs for period: ${period}`);
       const { data: writeOffsData, error: writeOffsError } = await supabase.functions.invoke('get-top-write-offs', {
         body: { period },
       });
@@ -54,6 +57,7 @@ const ReportsAnalytics: React.FC = () => {
         toast.error('Ошибка при загрузке данных списаний: ' + writeOffsError.message);
         setTopWriteOffs([]);
       } else {
+        console.log('Top write-offs data received:', writeOffsData);
         setTopWriteOffs(writeOffsData as ReportItem[] || []);
       }
 
@@ -76,6 +80,7 @@ const ReportsAnalytics: React.FC = () => {
       }
       const formattedStartDate = startDate.toISOString();
 
+      console.log(`Fetching total requests count from: ${formattedStartDate}`);
       const { count: requestsCount, error: countRequestsError } = await supabase
         .from('requests')
         .select('*', { count: 'exact', head: true })
@@ -85,9 +90,11 @@ const ReportsAnalytics: React.FC = () => {
         console.error('Error fetching requests count:', countRequestsError);
         setTotalRequestEntries(0);
       } else {
+        console.log('Total requests count:', requestsCount);
         setTotalRequestEntries(requestsCount || 0);
       }
 
+      console.log(`Fetching total write-offs count from: ${formattedStartDate}`);
       const { count: writeOffsCount, error: countWriteOffsError } = await supabase
         .from('write_offs')
         .select('*', { count: 'exact', head: true })
@@ -97,11 +104,12 @@ const ReportsAnalytics: React.FC = () => {
         console.error('Error fetching write-offs count:', countWriteOffsError);
         setTotalWriteOffEntries(0);
       } else {
+        console.log('Total write-offs count:', writeOffsCount);
         setTotalWriteOffEntries(writeOffsCount || 0);
       }
 
     } catch (error: any) {
-      console.error('Unexpected error fetching reports:', error);
+      console.error('Произошла непредвиденная ошибка при загрузке отчетов:', error);
       toast.error('Произошла непредвиденная ошибка при загрузке отчетов: ' + error.message);
     } finally {
       setLoading(false);

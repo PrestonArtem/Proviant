@@ -34,13 +34,15 @@ const Participants: React.FC = () => {
       .select('id, first_name, last_name, role, is_blocked, last_online_at');
 
     if (profilesError) {
-      console.error('Ошибка при загрузке профилей:', profilesError);
+      console.error('Ошибка при загрузке профилей из таблицы profiles:', profilesError);
       toast.error('Ошибка при загрузке списка участников: ' + profilesError.message);
       setUsers([]);
       setLoading(false);
       return;
     }
+    console.log('Profiles data from DB:', profilesData);
 
+    console.log('Invoking list-users-with-emails Edge Function...');
     const { data: authUsersResponse, error: authUsersError } = await supabase.functions.invoke('list-users-with-emails');
 
     let authUsers: { id: string; email: string }[] = [];
@@ -48,6 +50,7 @@ const Participants: React.FC = () => {
       console.error('Ошибка при загрузке пользователей аутентификации через Edge Function:', authUsersError);
       toast.error('Ошибка при загрузке данных пользователей: ' + authUsersError.message);
     } else if (authUsersResponse) {
+      console.log('Auth users data from Edge Function:', authUsersResponse);
       authUsers = authUsersResponse as { id: string; email: string }[];
     }
 
