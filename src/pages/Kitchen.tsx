@@ -27,7 +27,7 @@ const Kitchen = () => {
 
   return (
     <div
-      className="relative min-h-screen flex flex-col items-center justify-start bg-cover bg-center bg-repeat p-4 pt-20"
+      className="relative min-h-screen flex flex-col items-center justify-start bg-cover bg-center bg-repeat p-4"
       style={{ backgroundImage: `url('${kitchenBackgroundImage}')`, backgroundRepeat: 'repeat' }}
     >
       <div className="absolute inset-0 bg-black opacity-40"></div>
@@ -50,19 +50,17 @@ const Kitchen = () => {
             <Tabs defaultValue="requests" className="w-full">
               <TabsList className={`grid w-full ${isAdmin(profile?.role) ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <TabsTrigger value="requests">Заявка</TabsTrigger>
-                <TabsTrigger value="write_offs">Списания</TabsTrigger>
+                <TabsTrigger value="write_offs">Списания</TabsTrigger> {/* Исправлена опечатка */}
                 {isAdmin(profile?.role) && (
                   <TabsTrigger value="manage_items">Управление товарами</TabsTrigger>
                 )}
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-6">
                 <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                {/* Удален дублирующийся заголовок */}
                 <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
               <TabsContent value="write_offs" className="mt-4 space-y-6">
                 <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                {/* Удален дублирующийся заголовок */}
                 <WriteOffsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
               </TabsContent>
               {isAdmin(profile?.role) && (

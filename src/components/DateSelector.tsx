@@ -40,7 +40,7 @@ const DateSelector: React.FC<DateSelectorProps> = ({ selectedDate, onSelectDate 
               onClick={() => onSelectDate(date)}
               className={cn(
                 "flex-shrink-0 flex flex-col items-center justify-center py-3 cursor-pointer transition-opacity duration-200",
-                "w-1/5 min-w-[80px]", // Фиксированная ширина для каждого элемента даты
+                "min-w-[100px]", // Изменено: теперь минимальная ширина 100px
                 isSameDay(date, selectedDate)
                   ? "bg-blue-600 text-white"
                   : "bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200",
