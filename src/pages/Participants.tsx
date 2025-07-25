@@ -144,74 +144,73 @@ const Participants: React.FC = () => {
               return (
                 <div key={role} className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{role}</h3>
-                  <div className="overflow-x-auto">
-                    <Table className="min-w-full">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="text-gray-900 dark:text-white">Имя</TableHead>
-                          <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
-                          <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
-                          <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
-                          <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
+                  {/* Удален overflow-x-auto, чтобы таблица адаптировалась */}
+                  <Table className="min-w-full">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-gray-900 dark:text-white">Имя</TableHead>
+                        <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
+                        <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
+                        <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
+                        <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
+                        {isAdmin(currentUserProfile?.role) && (
+                          <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
+                        )}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usersInRole.map((user) => (
+                        <TableRow key={user.id}>
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium whitespace-normal break-words">
+                            {user.first_name || 'N/A'} {user.last_name || ''}
+                          </TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">{user.email}</TableCell>
+                          <TableCell>
+                            {isAdmin(currentUserProfile?.role) ? (
+                              <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
+                                <SelectTrigger className="w-full"> {/* Изменено w-[180px] на w-full */}
+                                  <SelectValue placeholder="Выберите роль" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {ROLE_ORDER.map(r => ( // Используем ROLE_ORDER для Select
+                                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">{user.role}</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="whitespace-normal break-words">
+                            {user.is_blocked ? (
+                              <span className="text-red-500 flex items-center">
+                                <Ban className="h-4 w-4 mr-1" /> Заблокирован
+                              </span>
+                            ) : (
+                              <span className="text-green-500 flex items-center">
+                                <CheckCircle2 className="h-4 w-4 mr-1" /> Активен
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">
+                            {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
+                          </TableCell>
                           {isAdmin(currentUserProfile?.role) && (
-                            <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
+                            <TableCell>
+                              <Button
+                                variant={user.is_blocked ? 'secondary' : 'destructive'}
+                                size="sm"
+                                onClick={() => handleBlockToggle(user.id, user.is_blocked)}
+                                disabled={user.id === currentUserProfile?.id}
+                              >
+                                {user.is_blocked ? 'Разблокировать' : 'Заблокировать'}
+                              </Button>
+                            </TableCell>
                           )}
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {usersInRole.map((user) => (
-                          <TableRow key={user.id}>
-                            <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
-                              {user.first_name || 'N/A'} {user.last_name || ''}
-                            </TableCell>
-                            <TableCell className="text-gray-800 dark:text-gray-200">{user.email}</TableCell>
-                            <TableCell>
-                              {isAdmin(currentUserProfile?.role) ? (
-                                <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                                  <SelectTrigger className="w-[180px]">
-                                    <SelectValue placeholder="Выберите роль" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {ROLE_ORDER.map(r => ( // Используем ROLE_ORDER для Select
-                                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              ) : (
-                                <span className="text-gray-800 dark:text-gray-200">{user.role}</span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {user.is_blocked ? (
-                                <span className="text-red-500 flex items-center">
-                                  <Ban className="h-4 w-4 mr-1" /> Заблокирован
-                                </span>
-                              ) : (
-                                <span className="text-green-500 flex items-center">
-                                  <CheckCircle2 className="h-4 w-4 mr-1" /> Активен
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-gray-800 dark:text-gray-200">
-                              {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
-                            </TableCell>
-                            {isAdmin(currentUserProfile?.role) && (
-                              <TableCell>
-                                <Button
-                                  variant={user.is_blocked ? 'secondary' : 'destructive'}
-                                  size="sm"
-                                  onClick={() => handleBlockToggle(user.id, user.is_blocked)}
-                                  disabled={user.id === currentUserProfile?.id}
-                                >
-                                  {user.is_blocked ? 'Разблокировать' : 'Заблокировать'}
-                                </Button>
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               );
             })}
