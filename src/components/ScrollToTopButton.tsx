@@ -7,7 +7,7 @@ const ScrollToTopButton: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
 
   const toggleVisibility = () => {
-    if (window.scrollY > 300) { // Показать кнопку после прокрутки на 300px вниз
+    if (window.scrollY > 100) { // Показать кнопку после прокрутки на 100px вниз (изменено с 300px)
       setIsVisible(true);
     } else {
       setIsVisible(false);
