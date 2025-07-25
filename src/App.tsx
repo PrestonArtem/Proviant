@@ -8,7 +8,8 @@ import Login from "./pages/Login";
 import ProfilePage from "./pages/Profile";
 import Participants from "./pages/Participants";
 import ReportsAnalytics from "./pages/ReportsAnalytics";
-import BlockedUser from "./pages/BlockedUser"; // Импортируем новую страницу
+import BlockedUser from "./pages/BlockedUser";
+import SelectEstablishment from "./pages/SelectEstablishment"; // Импортируем новую страницу
 import { SessionProvider } from "./components/SessionProvider";
 import AuthenticatedLayout from "./components/AuthenticatedLayout";
 import { ThemeProvider } from "next-themes";
@@ -24,7 +25,8 @@ const App = () => (
           <SessionProvider>
             <Routes>
               <Route path="/login" element={<Login />} />
-              <Route path="/blocked" element={<BlockedUser />} /> {/* Новый маршрут для заблокированных */}
+              <Route path="/blocked" element={<BlockedUser />} />
+              <Route path="/select-establishment" element={<SelectEstablishment />} /> {/* Новый маршрут */}
               <Route element={<AuthenticatedLayout />}>
                 <Route path="/" element={<Kitchen />} />
                 <Route path="/profile" element={<ProfilePage />} />
