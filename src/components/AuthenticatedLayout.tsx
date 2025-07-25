@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import Header from './Header';
 import { useSession } from '@/components/SessionProvider';
 import { supabase } from '@/integrations/supabase/client';
+import ScrollToTopButton from './ScrollToTopButton'; // Импортируем новый компонент
 
 const AuthenticatedLayout = () => {
   const { session } = useSession();
@@ -43,6 +44,7 @@ const AuthenticatedLayout = () => {
       <main className="pt-16"> {/* Добавляем отступ сверху для фиксированного хедера */}
         <Outlet />
       </main>
+      <ScrollToTopButton /> {/* Добавляем кнопку прокрутки наверх здесь */}
     </>
   );
 };
