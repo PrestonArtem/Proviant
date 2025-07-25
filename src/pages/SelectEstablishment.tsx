@@ -18,9 +18,8 @@ interface Establishment {
 }
 
 const SelectEstablishment: React.FC = () => {
-  const { session, profile, setSelectedEstablishmentId } = useSession();
+  const { session, profile, setSelectedEstablishmentId, allEstablishments } = useSession(); // Используем allEstablishments из контекста
   const navigate = useNavigate();
-  const [establishments, setEstablishments] = useState<Establishment[]>([]);
   const [loading, setLoading] = useState(true);
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
   const [selectedEstablishment, setSelectedEstablishment] = useState<string | null>(null);
@@ -31,24 +30,26 @@ const SelectEstablishment: React.FC = () => {
       navigate('/login');
       return;
     }
-    fetchEstablishments();
-  }, [session, navigate]);
-
-  const fetchEstablishments = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('establishments')
-      .select('id, name, owner_id');
-
-    if (error) {
-      console.error('Error fetching establishments:', error);
-      toast.error('Ошибка при загрузке списка заведений: ' + error.message);
-      setEstablishments([]);
+    // Если allEstablishments уже загружены, используем их
+    if (allEstablishments !== null) {
+      setLoading(false);
     } else {
-      setEstablishments(data || []);
+      // Если нет, то SessionProvider еще загружает их, ждем
+      // В данном случае, SessionProvider уже загружает их, так что этот else блок может быть не нужен
+      // Но оставим его для ясности, если бы логика была другой
+      const checkEstablishments = async () => {
+        if (allEstablishments === null) {
+          // Ждем, пока SessionProvider загрузит allEstablishments
+          // В реальном приложении можно было бы использовать isLoading из useSession
+          // или передать функцию для повторной загрузки
+          setTimeout(checkEstablishments, 100); // Проверяем снова через 100мс
+        } else {
+          setLoading(false);
+        }
+      };
+      checkEstablishments();
     }
-    setLoading(false);
-  };
+  }, [session, navigate, allEstablishments]);
 
   const handleSelectEstablishment = async (establishmentId: string) => {
     if (!profile?.id) {
@@ -96,7 +97,7 @@ const SelectEstablishment: React.FC = () => {
     setLoading(false);
   };
 
-  if (loading) {
+  if (loading || allEstablishments === null) { // Добавлена проверка allEstablishments
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
         <LoadingSpinner />
@@ -122,7 +123,7 @@ const SelectEstablishment: React.FC = () => {
                     <SelectValue placeholder="Выберите заведение" />
                   </SelectTrigger>
                   <SelectContent>
-                    {establishments.map((est) => (
+                    {allEstablishments.map((est) => (
                       <SelectItem key={est.id} value={est.id}>
                         {est.name}
                       </SelectItem>

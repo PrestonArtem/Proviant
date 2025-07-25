@@ -17,8 +17,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import LoadingSpinner from './LoadingSpinner';
-import { format } from 'date-fns'; // Импортируем format
-import { ru } from 'date-fns/locale'; // Импортируем русскую локаль
+import { format } from 'date-fns';
+import { ru } from 'date-fns/locale';
 
 interface Request {
   id: string;
@@ -28,7 +28,7 @@ interface Request {
   unit: string;
   status: string;
   request_date: string;
-  user_id: string; // Добавляем user_id для проверки прав
+  user_id: string;
   profiles: {
     first_name: string | null;
     last_name: string | null;
@@ -41,23 +41,24 @@ interface RequestsTableProps {
 }
 
 const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrigger }) => {
-  const { session, profile } = useSession(); // Получаем profile
+  const { session, profile, selectedEstablishmentId } = useSession();
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchRequests = async () => {
-      if (!session?.user) {
+      if (!session?.user || !selectedEstablishmentId) {
         setLoading(false);
         return;
       }
 
       setLoading(true);
-      const formattedDate = format(selectedDate, 'yyyy-MM-dd'); // Используем format для даты
+      const formattedDate = format(selectedDate, 'yyyy-MM-dd');
       const { data, error } = await supabase
         .from('requests')
         .select('*, profiles(first_name, last_name)')
         .eq('request_date', formattedDate)
+        .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -71,17 +72,21 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     };
 
     fetchRequests();
-  }, [session, selectedDate, refreshTrigger]);
+  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
 
   const handleDeleteRequest = async (requestId: string, requestUserId: string) => {
     setLoading(true);
-    let query = supabase.from('requests').delete().eq('id', requestId);
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно удалить заявку.');
+      setLoading(false);
+      return;
+    }
 
-    // Если текущий пользователь не админ, он может удалить только свои заявки
+    let query = supabase.from('requests').delete().eq('id', requestId).eq('establishment_id', selectedEstablishmentId);
+
     if (!isAdmin(profile?.role)) {
       query = query.eq('user_id', session?.user?.id);
     }
-    // Если текущий пользователь админ, он может удалить любую заявку (RLS это разрешает)
 
     const { error } = await query;
 
@@ -120,6 +125,10 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
         <LoadingSpinner />
       </div>
     );
+  }
+
+  if (!selectedEstablishmentId) {
+    return <p className="text-center text-gray-600 dark:text-gray-400">Пожалуйста, выберите заведение для просмотра заявок.</p>;
   }
 
   return (

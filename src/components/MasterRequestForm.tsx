@@ -46,7 +46,7 @@ interface MasterRequestFormProps {
 }
 
 const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onSuccess }) => {
-  const { session } = useSession();
+  const { session, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -61,10 +61,15 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
 
   useEffect(() => {
     const fetchMasterItems = async () => {
+      if (!selectedEstablishmentId) {
+        setLoadingItems(false);
+        return;
+      }
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
         .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
         .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
         .order('item_name', { ascending: true }); // Затем по имени
 
@@ -86,7 +91,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     };
 
     fetchMasterItems();
-  }, [setValue]);
+  }, [setValue, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
 
   // Мемоизируем отфильтрованные товары
   const filteredItems = useMemo(() => {
@@ -112,6 +117,10 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       toast.error('Вы не авторизованы.');
       return;
     }
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно создать заявку.');
+      return;
+    }
 
     setSubmitting(true);
 
@@ -124,6 +133,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
         quantity: Number(item.quantity),
         unit: item.unit,
         request_date: selectedDate.toISOString().split('T')[0],
+        establishment_id: selectedEstablishmentId, // Добавляем establishment_id
       }));
 
     if (requestsToInsert.length === 0) {
@@ -140,17 +150,13 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     } else {
       toast.success('Заявки успешно добавлены!');
       
-      // Увеличение order_count теперь обрабатывается триггером базы данных
-      // Удален клиентский код для обновления order_count
-
-      // Сброс формы, сохраняя список товаров, но очищая количества
       setValue('items', masterItems.map(item => ({
         master_item_id: item.id,
         item_name: item.item_name,
         unit: item.unit,
         quantity: '',
       })));
-      onSuccess(); // Обновить список заявок и, возможно, пересортировать товары
+      onSuccess();
     }
     setSubmitting(false);
   };
@@ -161,6 +167,10 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
         <LoadingSpinner />
       </div>
     );
+  }
+
+  if (!selectedEstablishmentId) {
+    return <p className="text-center text-gray-600 dark:text-gray-400">Пожалуйста, выберите заведение для создания заявок.</p>;
   }
 
   return (
@@ -193,8 +203,6 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
                   </TableHeader>
                   <TableBody>
                     {items.map((item) => {
-                      // Находим оригинальный индекс элемента в плоском массиве masterItems
-                      // Это необходимо, потому что `register` ожидает индекс из исходного массива формы
                       const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>

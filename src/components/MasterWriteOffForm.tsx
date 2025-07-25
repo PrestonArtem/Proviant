@@ -74,7 +74,7 @@ interface MasterWriteOffFormProps {
 }
 
 const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, onSuccess }) => {
-  const { session } = useSession();
+  const { session, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -89,10 +89,15 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
 
   useEffect(() => {
     const fetchMasterItems = async () => {
+      if (!selectedEstablishmentId) {
+        setLoadingItems(false);
+        return;
+      }
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
         .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
         .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
         .order('item_name', { ascending: true }); // Затем по имени
 
@@ -115,7 +120,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     };
 
     fetchMasterItems();
-  }, [setValue]);
+  }, [setValue, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
 
   // Фильтруем товары по поисковому запросу перед группировкой
   const filteredItems = useMemo(() => {
@@ -141,6 +146,10 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
       toast.error('Вы не авторизованы.');
       return;
     }
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно добавить списание.');
+      return;
+    }
 
     setSubmitting(true);
 
@@ -154,6 +163,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         unit: item.unit,
         reason: item.reason,
         write_off_date: selectedDate.toISOString().split('T')[0],
+        establishment_id: selectedEstablishmentId, // Добавляем establishment_id
       }));
 
     if (writeOffsToInsert.length === 0) {
@@ -170,10 +180,6 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     } else {
       toast.success('Списания успешно добавлены!');
 
-      // Увеличение order_count теперь обрабатывается триггером базы данных
-      // Удален клиентский код для обновления order_count
-
-      // Сброс формы, сохраняя список товаров, но очищая количества и причины
       setValue('items', masterItems.map(item => ({
         master_item_id: item.id,
         item_name: item.item_name,
@@ -181,7 +187,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         quantity: '',
         reason: '',
       })));
-      onSuccess(); // Обновить список списаний и, возможно, пересортировать товары
+      onSuccess();
     }
     setSubmitting(false);
   };
@@ -192,6 +198,10 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         <LoadingSpinner />
       </div>
     );
+  }
+
+  if (!selectedEstablishmentId) {
+    return <p className="text-center text-gray-600 dark:text-gray-400">Пожалуйста, выберите заведение для добавления списаний.</p>;
   }
 
   return (
@@ -225,7 +235,6 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                   </TableHeader>
                   <TableBody>
                     {items.map((item) => {
-                      // Находим оригинальный индекс элемента в плоском массиве masterItems
                       const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>

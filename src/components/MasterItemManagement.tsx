@@ -44,7 +44,7 @@ interface MasterItemManagementProps {
 }
 
 const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChange }) => {
-  const { session, profile } = useSession();
+  const { session, profile, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -62,10 +62,15 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   });
 
   const fetchMasterItems = async () => {
+    if (!selectedEstablishmentId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase
       .from('master_items')
       .select('id, item_name, unit, category')
+      .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
       .order('item_name', { ascending: true });
 
     if (error) {
@@ -80,7 +85,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
 
   useEffect(() => {
     fetchMasterItems();
-  }, []);
+  }, [selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
 
   const uniqueCategories = useMemo(() => {
     const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
@@ -109,6 +114,10 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно добавить товар.');
+      return;
+    }
 
     setSubmitting(true);
     const categoryToUse = showNewCategoryInput ? newCategoryInput : selectedCategory;
@@ -117,6 +126,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       item_name: data.item_name,
       unit: data.unit,
       category: categoryToUse || null,
+      establishment_id: selectedEstablishmentId, // Добавляем establishment_id
     });
 
     if (error) {
@@ -139,23 +149,27 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно удалить товар.');
+      return;
+    }
 
-    setLoading(true); // Set loading for the delete operation
+    setLoading(true);
     const { error } = await supabase
       .from('master_items')
       .delete()
-      .eq('id', itemId);
+      .eq('id', itemId)
+      .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
 
     if (error) {
       console.error('Ошибка при удалении товара:', error);
       toast.error('Ошибка при удалении товара: ' + error.message);
     } else {
       toast.success(`Товар "${itemName}" успешно удален!`);
-      // Optimistically update the UI or re-fetch
       setMasterItems(prevItems => prevItems.filter(item => item.id !== itemId));
       onItemChange();
     }
-    setLoading(false); // Unset loading after delete and UI update
+    setLoading(false);
   };
 
   const handleUpdateItemCategory = async (itemId: string, newCategory: string) => {
@@ -163,10 +177,13 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       toast.error('У вас нет прав для выполнения этой операции.');
       return;
     }
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно обновить категорию.');
+      return;
+    }
 
     const categoryToSave = newCategory === 'no-category' ? null : newCategory;
 
-    // Optimistic update
     setMasterItems(prevItems =>
       prevItems.map(item =>
         item.id === itemId ? { ...item, category: categoryToSave } : item
@@ -176,12 +193,13 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     const { error } = await supabase
       .from('master_items')
       .update({ category: categoryToSave })
-      .eq('id', itemId);
+      .eq('id', itemId)
+      .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
 
     if (error) {
       console.error('Ошибка при обновлении категории товара:', error);
       toast.error('Ошибка при обновлении категории товара: ' + error.message);
-      fetchMasterItems(); // Re-fetch on error to revert optimistic update
+      fetchMasterItems();
     } else {
       toast.success('Категория товара успешно обновлена!');
       onItemChange();
@@ -190,6 +208,10 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
 
   if (!isAdmin(profile?.role)) {
     return <p className="text-center text-red-500 dark:text-red-400">У вас нет прав для доступа к этой функции.</p>;
+  }
+
+  if (!selectedEstablishmentId) {
+    return <p className="text-center text-gray-600 dark:text-gray-400">Пожалуйста, выберите заведение для управления товарами.</p>;
   }
 
   return (

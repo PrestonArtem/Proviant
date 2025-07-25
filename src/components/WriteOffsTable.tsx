@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"; // Добавлен импорт всех AlertDialog компонентов
+} from "@/components/ui/alert-dialog";
 import LoadingSpinner from './LoadingSpinner';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -41,13 +41,13 @@ interface WriteOffsTableProps {
 }
 
 const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTrigger }) => {
-  const { session, profile } = useSession();
+  const { session, profile, selectedEstablishmentId } = useSession();
   const [writeOffs, setWriteOffs] = useState<WriteOff[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchWriteOffs = async () => {
-      if (!session?.user) {
+      if (!session?.user || !selectedEstablishmentId) {
         setLoading(false);
         return;
       }
@@ -58,6 +58,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
         .from('write_offs')
         .select('*, profiles(first_name, last_name)')
         .eq('write_off_date', formattedDate)
+        .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -71,11 +72,17 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
     };
 
     fetchWriteOffs();
-  }, [session, selectedDate, refreshTrigger]);
+  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
 
   const handleDeleteWriteOff = async (writeOffId: string, writeOffUserId: string) => {
     setLoading(true);
-    let query = supabase.from('write_offs').delete().eq('id', writeOffId);
+    if (!selectedEstablishmentId) {
+      toast.error('Заведение не выбрано. Невозможно удалить списание.');
+      setLoading(false);
+      return;
+    }
+
+    let query = supabase.from('write_offs').delete().eq('id', writeOffId).eq('establishment_id', selectedEstablishmentId);
 
     if (!isAdmin(profile?.role)) {
       query = query.eq('user_id', session?.user?.id);
@@ -118,6 +125,10 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
         <LoadingSpinner />
       </div>
     );
+  }
+
+  if (!selectedEstablishmentId) {
+    return <p className="text-center text-gray-600 dark:text-gray-400">Пожалуйста, выберите заведение для просмотра списаний.</p>;
   }
 
   return (
@@ -173,7 +184,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Отмена</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteWriteOff(writeOff.id, writeOff.user_id)}>Удалить</AlertDialogAction> {/* Исправлена опечатка */}
+                        <AlertDialogAction onClick={() => handleDeleteWriteOff(writeOff.id, writeOff.user_id)}>Удалить</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>

@@ -3,7 +3,7 @@ import { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import LoadingSpinner from './LoadingSpinner';
-import { toast } from 'sonner'; // Импортируем toast
+import { toast } from 'sonner';
 
 interface Profile {
   id: string;
@@ -15,11 +15,17 @@ interface Profile {
   establishment_id: string | null;
 }
 
+interface Establishment {
+  id: string;
+  name: string;
+}
+
 interface SessionContextType {
   session: Session | null;
   profile: Profile | null;
   selectedEstablishmentId: string | null;
   setSelectedEstablishmentId: (id: string | null) => void;
+  allEstablishments: Establishment[] | null; // Добавлено
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -33,6 +39,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEstablishmentId, setSelectedEstablishmentIdState] = useState<string | null>(null);
+  const [allEstablishments, setAllEstablishments] = useState<Establishment[] | null>(null); // Добавлено
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -46,49 +53,64 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   useEffect(() => {
-    const fetchProfile = async (userId: string) => {
-      const { data, error } = await supabase
+    const fetchProfileAndEstablishments = async (userId: string) => {
+      // Fetch profile
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('id, first_name, last_name, role, is_blocked, last_online_at, establishment_id')
         .eq('id', userId)
         .single();
 
-      if (error) {
-        console.error('Error fetching profile:', error);
-        toast.error('Ошибка при загрузке профиля: ' + error.message); // Добавлено уведомление
+      if (profileError) {
+        console.error('Error fetching profile:', profileError);
+        toast.error('Ошибка при загрузке профиля: ' + profileError.message);
         setProfile(null);
         setSelectedEstablishmentId(null);
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       } else {
-        setProfile(data);
-        if (data.is_blocked) {
+        setProfile(profileData);
+        if (profileData.is_blocked) {
           await supabase.auth.signOut();
           navigate('/blocked');
         } else {
-          if (!data.establishment_id && location.pathname !== '/select-establishment') {
+          if (!profileData.establishment_id && location.pathname !== '/select-establishment') {
             navigate('/select-establishment');
-          } else if (data.establishment_id) {
-            setSelectedEstablishmentId(data.establishment_id);
+          } else if (profileData.establishment_id) {
+            setSelectedEstablishmentId(profileData.establishment_id);
             if (location.pathname === '/login' || location.pathname === '/blocked' || location.pathname === '/select-establishment') {
               navigate('/');
             }
           }
         }
       }
+
+      // Fetch all establishments
+      const { data: establishmentsData, error: establishmentsError } = await supabase
+        .from('establishments')
+        .select('id, name');
+
+      if (establishmentsError) {
+        console.error('Error fetching all establishments:', establishmentsError);
+        toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
+        setAllEstablishments([]);
+      } else {
+        setAllEstablishments(establishmentsData || []);
+      }
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
-      console.log('Auth state change event:', _event, 'Session:', currentSession); // Добавлено логирование
+      console.log('Auth state change event:', _event, 'Session:', currentSession);
       setSession(currentSession);
       setLoading(false);
 
       if (currentSession) {
-        await fetchProfile(currentSession.user.id);
+        await fetchProfileAndEstablishments(currentSession.user.id);
       } else {
         setProfile(null);
         setSelectedEstablishmentId(null);
+        setAllEstablishments(null); // Очищаем список заведений при выходе
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
@@ -99,7 +121,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setSession(initialSession);
       setLoading(false);
       if (initialSession) {
-        await fetchProfile(initialSession.user.id);
+        await fetchProfileAndEstablishments(initialSession.user.id);
       } else {
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
@@ -115,11 +137,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => subscription.unsubscribe();
   }, [navigate, location.pathname]);
 
+  // Этот useEffect намеренно оставлен пустым, так как обновление в базе данных
+  // уже обрабатывается в handleSelectEstablishment на странице SelectEstablishment.tsx.
+  // Он также будет использоваться в EstablishmentSwitcher.tsx для обновления профиля.
   useEffect(() => {
-    if (profile && selectedEstablishmentId && profile.establishment_id !== selectedEstablishmentId) {
-      // Этот useEffect намеренно оставлен пустым, так как обновление в базе данных
-      // уже обрабатывается в handleSelectEstablishment на странице SelectEstablishment.tsx.
-    }
+    // No-op
   }, [profile, selectedEstablishmentId]);
 
 
@@ -132,7 +154,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   return (
-    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId }}>
+    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments }}>
       {children}
     </SessionContext.Provider>
   );
