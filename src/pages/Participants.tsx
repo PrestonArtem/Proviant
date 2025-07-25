@@ -4,11 +4,11 @@ import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Ban, CheckCircle2, Mail, User, Clock } from 'lucide-react'; // Добавлены иконки
+import { Ban, CheckCircle2, Mail, User, Clock } from 'lucide-react';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'; // Импортируем компоненты Card
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface UserProfile {
   id: string;
@@ -141,7 +141,7 @@ const Participants: React.FC = () => {
               return (
                 <div key={role} className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{role}</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"> {/* Адаптивная сетка для карточек */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {usersInRole.map((user) => (
                       <Card key={user.id} className="bg-white dark:bg-gray-800 shadow-sm">
                         <CardHeader className="pb-2">
@@ -153,13 +153,13 @@ const Participants: React.FC = () => {
                         <CardContent className="space-y-2 text-sm">
                           <div className="flex items-center text-gray-700 dark:text-gray-300">
                             <Mail className="h-4 w-4 mr-2 text-gray-500 dark:text-gray-400" />
-                            <span>{user.email}</span>
+                            <span className="break-all">{user.email}</span> {/* Добавлен break-all */}
                           </div>
                           <div className="flex items-center text-gray-700 dark:text-gray-300">
                             <span className="font-medium mr-2">Роль:</span>
                             {isAdmin(currentUserProfile?.role) ? (
                               <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                                <SelectTrigger className="flex-1">
+                                <SelectTrigger className="flex-1 min-w-[120px]"> {/* Добавлен min-w */}
                                   <SelectValue placeholder="Выберите роль" />
                                 </SelectTrigger>
                                 <SelectContent>

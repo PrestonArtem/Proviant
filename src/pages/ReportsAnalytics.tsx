@@ -143,7 +143,7 @@ const ReportsAnalytics: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="bg-gray-50 dark:bg-gray-700">
+          <Card className="bg-white dark:bg-gray-800"> {/* Изменено bg-gray-50 на bg-white */}
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Общая статистика</CardTitle>
             </CardHeader>
@@ -153,7 +153,7 @@ const ReportsAnalytics: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-50 dark:bg-gray-700">
+          <Card className="bg-white dark:bg-gray-800"> {/* Изменено bg-gray-50 на bg-white */}
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Топ запрашиваемых товаров</CardTitle>
             </CardHeader>
@@ -169,7 +169,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topRequests.slice(0, 5).map((item, index) => ( // Показываем топ-5
+                    {topRequests.slice(0, 5).map((item, index) => (
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>
@@ -181,7 +181,7 @@ const ReportsAnalytics: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-50 dark:bg-gray-700 md:col-span-2">
+          <Card className="bg-white dark:bg-gray-800 md:col-span-2"> {/* Изменено bg-gray-50 на bg-white */}
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">Топ списываемых товаров</CardTitle>
             </CardHeader>
@@ -197,7 +197,7 @@ const ReportsAnalytics: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topWriteOffs.slice(0, 5).map((item, index) => ( // Показываем топ-5
+                    {topWriteOffs.slice(0, 5).map((item, index) => (
                       <TableRow key={index}>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.item_name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">{item.total_quantity} {item.unit}</TableCell>
