@@ -1,27 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession, isAdmin } from '@/components/SessionProvider';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Ban, CheckCircle2 } from 'lucide-react';
+import { Ban, CheckCircle2, Mail, User, Clock } from 'lucide-react'; // Добавлены иконки
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import LoadingSpinner from '@/components/LoadingSpinner'; // Импортируем LoadingSpinner
+import LoadingSpinner from '@/components/LoadingSpinner';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'; // Импортируем компоненты Card
 
 interface UserProfile {
   id: string;
   first_name: string | null;
   last_name: string | null;
   role: string;
-  // avatar_url: string | null; // Удален, так как его нет в БД
   is_blocked: boolean;
   last_online_at: string | null;
   email: string;
 }
 
-// Определяем желаемый порядок ролей
 const ROLE_ORDER = ['Шеф повар', 'Су-шеф', 'Старший повар', 'Повар', 'Стажер'];
 
 const Participants: React.FC = () => {
@@ -33,7 +31,7 @@ const Participants: React.FC = () => {
     setLoading(true);
     const { data: profilesData, error: profilesError } = await supabase
       .from('profiles')
-      .select('id, first_name, last_name, role, is_blocked, last_online_at'); // Удален avatar_url
+      .select('id, first_name, last_name, role, is_blocked, last_online_at');
 
     if (profilesError) {
       console.error('Ошибка при загрузке профилей:', profilesError);
@@ -117,9 +115,8 @@ const Participants: React.FC = () => {
     );
   }
 
-  // Группируем пользователей по ролям
   const groupedUsers = users.reduce((acc, user) => {
-    const role = user.role || 'Без роли'; // Если роль не указана
+    const role = user.role || 'Без роли';
     if (!acc[role]) {
       acc[role] = [];
     }
@@ -139,49 +136,44 @@ const Participants: React.FC = () => {
             {ROLE_ORDER.map(role => {
               const usersInRole = groupedUsers[role];
               if (!usersInRole || usersInRole.length === 0) {
-                return null; // Не отображаем секцию, если нет пользователей с этой ролью
+                return null;
               }
               return (
                 <div key={role} className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{role}</h3>
-                  {/* Удален overflow-x-auto, чтобы таблица адаптировалась */}
-                  <Table className="min-w-full">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-gray-900 dark:text-white">Имя</TableHead>
-                        <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
-                        <TableHead className="text-gray-900 dark:text-white">Роль</TableHead>
-                        <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
-                        <TableHead className="text-gray-900 dark:text-white">Последний онлайн</TableHead>
-                        {isAdmin(currentUserProfile?.role) && (
-                          <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
-                        )}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {usersInRole.map((user) => (
-                        <TableRow key={user.id}>
-                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium whitespace-normal break-words">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"> {/* Адаптивная сетка для карточек */}
+                    {usersInRole.map((user) => (
+                      <Card key={user.id} className="bg-white dark:bg-gray-800 shadow-sm">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+                            <User className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" />
                             {user.first_name || 'N/A'} {user.last_name || ''}
-                          </TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">{user.email}</TableCell>
-                          <TableCell>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2 text-sm">
+                          <div className="flex items-center text-gray-700 dark:text-gray-300">
+                            <Mail className="h-4 w-4 mr-2 text-gray-500 dark:text-gray-400" />
+                            <span>{user.email}</span>
+                          </div>
+                          <div className="flex items-center text-gray-700 dark:text-gray-300">
+                            <span className="font-medium mr-2">Роль:</span>
                             {isAdmin(currentUserProfile?.role) ? (
                               <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                                <SelectTrigger className="w-full"> {/* Изменено w-[180px] на w-full */}
+                                <SelectTrigger className="flex-1">
                                   <SelectValue placeholder="Выберите роль" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {ROLE_ORDER.map(r => ( // Используем ROLE_ORDER для Select
+                                  {ROLE_ORDER.map(r => (
                                     <SelectItem key={r} value={r}>{r}</SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
                             ) : (
-                              <span className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">{user.role}</span>
+                              <span>{user.role}</span>
                             )}
-                          </TableCell>
-                          <TableCell className="whitespace-normal break-words">
+                          </div>
+                          <div className="flex items-center text-gray-700 dark:text-gray-300">
+                            <span className="font-medium mr-2">Статус:</span>
                             {user.is_blocked ? (
                               <span className="text-red-500 flex items-center">
                                 <Ban className="h-4 w-4 mr-1" /> Заблокирован
@@ -191,26 +183,30 @@ const Participants: React.FC = () => {
                                 <CheckCircle2 className="h-4 w-4 mr-1" /> Активен
                               </span>
                             )}
-                          </TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200 whitespace-normal break-words">
-                            {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
-                          </TableCell>
+                          </div>
+                          <div className="flex items-center text-gray-700 dark:text-gray-300">
+                            <Clock className="h-4 w-4 mr-2 text-gray-500 dark:text-gray-400" />
+                            <span>
+                              {user.last_online_at ? formatDistanceToNowStrict(parseISO(user.last_online_at), { addSuffix: true, locale: ru }) : 'Неизвестно'}
+                            </span>
+                          </div>
                           {isAdmin(currentUserProfile?.role) && (
-                            <TableCell>
+                            <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
                               <Button
                                 variant={user.is_blocked ? 'secondary' : 'destructive'}
                                 size="sm"
                                 onClick={() => handleBlockToggle(user.id, user.is_blocked)}
                                 disabled={user.id === currentUserProfile?.id}
+                                className="w-full"
                               >
                                 {user.is_blocked ? 'Разблокировать' : 'Заблокировать'}
                               </Button>
-                            </TableCell>
+                            </div>
                           )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
               );
             })}
