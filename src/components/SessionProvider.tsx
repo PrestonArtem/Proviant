@@ -9,7 +9,6 @@ interface Profile {
   first_name: string | null;
   last_name: string | null;
   role: string;
-  avatar_url: string | null;
   is_blocked: boolean;
   last_online_at: string | null;
 }
@@ -36,25 +35,22 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const fetchProfile = async (userId: string) => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, role, avatar_url, is_blocked, last_online_at')
+        .select('id, first_name, last_name, role, is_blocked, last_online_at')
         .eq('id', userId)
         .single();
 
       if (error) {
         console.error('Error fetching profile:', error);
         setProfile(null);
-        // Если профиль не найден или ошибка, и пользователь не на странице логина/блокировки, перенаправляем на логин
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       } else {
         setProfile(data);
         if (data.is_blocked) {
-          // Если пользователь заблокирован, разлогиниваем его и перенаправляем на страницу блокировки
-          await supabase.auth.signOut(); // Очищаем сессию
+          await supabase.auth.signOut();
           navigate('/blocked');
         } else if (location.pathname === '/login' || location.pathname === '/blocked') {
-          // Если пользователь не заблокирован и находится на странице логина/блокировки, перенаправляем на главную
           navigate('/');
         }
       }
@@ -68,14 +64,12 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         await fetchProfile(currentSession.user.id);
       } else {
         setProfile(null);
-        // Если нет сессии и пользователь не на странице логина/блокировки, перенаправляем на логин
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       }
     });
 
-    // Инициализация при загрузке
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       setSession(initialSession);
       setLoading(false);
