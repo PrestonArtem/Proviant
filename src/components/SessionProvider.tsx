@@ -18,7 +18,8 @@ interface Profile {
 interface Establishment {
   id: string;
   name: string;
-  owner_id: string | null; // Добавляем owner_id
+  owner_id: string | null;
+  deletion_scheduled_at: string | null; // Добавляем новое поле
 }
 
 interface SessionContextType {
@@ -28,7 +29,7 @@ interface SessionContextType {
   setSelectedEstablishmentId: (id: string | null) => void;
   allEstablishments: Establishment[] | null;
   loading: boolean;
-  refreshEstablishments: () => Promise<void>; // Новая функция
+  refreshEstablishments: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -58,15 +59,23 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const fetchEstablishments = async () => {
     const { data: establishmentsData, error: establishmentsError } = await supabase
       .from('establishments')
-      .select('id, name, owner_id'); // Выбираем owner_id
+      .select('id, name, owner_id, deletion_scheduled_at'); // Выбираем новое поле
 
     if (establishmentsError) {
       console.error('SessionProvider: Ошибка при загрузке всех заведений:', establishmentsError);
       toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
       setAllEstablishments([]);
     } else {
-      console.log('SessionProvider: Получены все заведения:', establishmentsData);
-      setAllEstablishments(establishmentsData || []);
+      // Фильтруем заведения, которые запланированы к удалению в будущем
+      const now = new Date();
+      const filteredEstablishments = (establishmentsData || []).filter(est => {
+        if (est.deletion_scheduled_at) {
+          return new Date(est.deletion_scheduled_at) <= now; // Показываем только те, у которых дата удаления в прошлом или не установлена
+        }
+        return true; // Показываем, если не запланировано к удалению
+      });
+      console.log('SessionProvider: Получены все заведения (отфильтрованные):', filteredEstablishments);
+      setAllEstablishments(filteredEstablishments);
     }
   };
 
