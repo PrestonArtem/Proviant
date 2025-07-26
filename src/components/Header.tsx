@@ -44,15 +44,19 @@ const Header = () => {
               <span className="sr-only">Открыть меню навигации</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent 
+            align="start" 
+            className="w-48 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-lg rounded-md" 
+            forceMount // Добавлено для улучшения стабильности рендеринга
+          >
             <DropdownMenuItem asChild>
               <Link to="/">Кухня</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/bar">Бар</Link> {/* Новая ссылка */}
+              <Link to="/bar">Бар</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/household">Хоз. товары</Link> {/* Новая ссылка */}
+              <Link to="/household">Хоз. товары</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/profile">Профиль</Link>
