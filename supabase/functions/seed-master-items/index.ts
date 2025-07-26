@@ -108,6 +108,7 @@ const defaultKitchenItems = [
 ];
 
 const defaultBarItems = [
+  // Алкоголь (существующие)
   { item_name: 'Пиво светлое', unit: 'л', category: 'Алкоголь' },
   { item_name: 'Пиво темное', unit: 'л', category: 'Алкоголь' },
   { item_name: 'Вино красное', unit: 'бут', category: 'Алкоголь' },
@@ -118,17 +119,74 @@ const defaultBarItems = [
   { item_name: 'Джин', unit: 'л', category: 'Алкоголь' },
   { item_name: 'Текила', unit: 'л', category: 'Алкоголь' },
   { item_name: 'Ликер', unit: 'л', category: 'Алкоголь' },
-  { item_name: 'Сиропы для коктейлей', unit: 'л', category: 'Напитки' },
-  { item_name: 'Соки', unit: 'л', category: 'Напитки' },
-  { item_name: 'Газированные напитки', unit: 'л', category: 'Напитки' },
-  { item_name: 'Лимоны', unit: 'шт', category: 'Фрукты/Овощи' },
-  { item_name: 'Лаймы', unit: 'шт', category: 'Фрукты/Овощи' },
-  { item_name: 'Мята', unit: 'пучок', category: 'Зелень' },
-  { item_name: 'Лед', unit: 'кг', category: 'Прочее' },
-  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' },
-  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' },
-  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' },
-  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' },
+
+  // Кофе и чай
+  { item_name: 'Кофе зёрновой', unit: 'кг', category: 'Кофе и чай' },
+  { item_name: 'Кофе молотый', unit: 'кг', category: 'Кофе и чай' },
+  { item_name: 'Кофе растворимый', unit: 'кг', category: 'Кофе и чай' },
+  { item_name: 'Чай чёрный', unit: 'пакет', category: 'Кофе и чай' },
+  { item_name: 'Чай зелёный', unit: 'пакет', category: 'Кофе и чай' },
+  { item_name: 'Чай фруктовый', unit: 'пакет', category: 'Кофе и чай' },
+  { item_name: 'Матча', unit: 'г', category: 'Кофе и чай' },
+  { item_name: 'Сироп для чая', unit: 'л', category: 'Кофе и чай' },
+
+  // Молочные продукты и замены
+  { item_name: 'Молоко', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Сливки', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Молоко безлактозное', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Растительное молоко (овсяное)', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Растительное молоко (миндальное)', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Растительное молоко (кокосовое)', unit: 'л', category: 'Молочные продукты' },
+
+  // Сиропы и топпинги
+  { item_name: 'Сироп ванильный', unit: 'л', category: 'Сиропы и топпинги' },
+  { item_name: 'Сироп карамельный', unit: 'л', category: 'Сиропы и топпинги' },
+  { item_name: 'Сироп клубничный', unit: 'л', category: 'Сиропы и топпинги' },
+  { item_name: 'Сироп шоколадный', unit: 'л', category: 'Сиропы и топпинги' },
+  { item_name: 'Сироп ореховый', unit: 'л', category: 'Сиропы и топпинги' },
+  { item_name: 'Топпинг карамельный', unit: 'кг', category: 'Сиропы и топпинги' },
+  { item_name: 'Топпинг шоколадный', unit: 'кг', category: 'Сиропы и топпинги' },
+  { item_name: 'Топпинг ягодный', unit: 'кг', category: 'Сиропы и топпинги' },
+
+  // Соки и напитки
+  { item_name: 'Сок апельсиновый', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Сок яблочный', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Сок вишнёвый', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Сок томатный', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Морс клюквенный', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Лимонад', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Газированная вода', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Вода без газа', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Энергетики', unit: 'шт', category: 'Соки и напитки' },
+  { item_name: 'Coca-Cola', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Fanta', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Sprite', unit: 'л', category: 'Соки и напитки' },
+
+  // Фрукты и добавки
+  { item_name: 'Лимон', unit: 'шт', category: 'Фрукты и добавки' },
+  { item_name: 'Лайм', unit: 'шт', category: 'Фрукты и добавки' },
+  { item_name: 'Апельсин', unit: 'шт', category: 'Фрукты и добавки' },
+  { item_name: 'Мята свежая', unit: 'пучок', category: 'Фрукты и добавки' },
+  { item_name: 'Корица (палочки)', unit: 'г', category: 'Фрукты и добавки' },
+  { item_name: 'Корица (молотая)', unit: 'г', category: 'Фрукты и добавки' },
+  { item_name: 'Гвоздика', unit: 'г', category: 'Фрукты и добавки' },
+  { item_name: 'Имбирь свежий', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Сахар', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Сахар тростниковый', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Сахар в саше', unit: 'шт', category: 'Фрукты и добавки' },
+  { item_name: 'Мёд', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Ваниль', unit: 'г', category: 'Фрукты и добавки' },
+  { item_name: 'Шоколад тёртый/в каплях', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Взбитые сливки', unit: 'баллон', category: 'Фрукты и добавки' },
+  { item_name: 'Лёд кубиками', unit: 'кг', category: 'Фрукты и добавки' },
+  { item_name: 'Лёд дроблёный', unit: 'кг', category: 'Фрукты и добавки' },
+
+  // Прочее (существующие)
+  { item_name: 'Лед', unit: 'кг', category: 'Прочее' }, // Дублируется, но оставим для совместимости, если есть в старых данных
+  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' }, // Дублируется, но оставим для совместимости
+  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' }, // Дублируется, но оставим для совместимости
+  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' }, // Дублируется, но оставим для совместимости
+  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' }, // Дублируется, но оставим для совместимости
   { item_name: 'Трубочки для коктейлей', unit: 'упак', category: 'Расходники' },
   { item_name: 'Салфетки барные', unit: 'упак', category: 'Расходники' },
   { item_name: 'Бокалы для вина', unit: 'шт', category: 'Посуда' },
@@ -191,7 +249,7 @@ serve(async (req) => {
       itemsToInsert = itemsToInsert.concat(defaultKitchenItems.map(item => ({
         ...item,
         establishment_id: establishment_id,
-        section: 'Кух',
+        section: 'Кухня', // Исправлено на полное название
       })));
     }
     if (sections.includes('Бар')) {
