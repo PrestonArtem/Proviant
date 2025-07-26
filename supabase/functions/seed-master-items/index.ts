@@ -182,11 +182,11 @@ const defaultBarItems = [
   { item_name: 'Лёд дроблёный', unit: 'кг', category: 'Фрукты и добавки' },
 
   // Прочее (существующие)
-  { item_name: 'Лед', unit: 'кг', category: 'Прочее' }, // Дублируется, но оставим для совместимости, если есть в старых данных
-  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' }, // Дублируется, но оставим для совместимости
-  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' }, // Дублируется, но оставим для совместимости
-  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' }, // Дублируется, но оставим для совместимости
-  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' }, // Дублируется, но оставим для совместимости
+  { item_name: 'Лед', unit: 'кг', category: 'Прочее' }, 
+  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' }, 
+  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' }, 
+  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' }, 
+  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' }, 
   { item_name: 'Трубочки для коктейлей', unit: 'упак', category: 'Расходники' },
   { item_name: 'Салфетки барные', unit: 'упак', category: 'Расходники' },
   { item_name: 'Бокалы для вина', unit: 'шт', category: 'Посуда' },
@@ -196,29 +196,46 @@ const defaultBarItems = [
 ];
 
 const defaultHouseholdItems = [
-  { item_name: 'Моющее средство для посуды', unit: 'л', category: 'Чистящие средства' },
+  // Уборка и чистящие средства
+  { item_name: 'Универсальное моющее средство', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Средство для мытья посуды', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Средство для полов', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Средство для стекла', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Санитарный гель/дезсредство', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Средство для туалета', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Отбеливатель', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Жидкость для прочистки труб', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Жидкое мыло', unit: 'л', category: 'Гигиена' },
+  { item_name: 'Антисептик', unit: 'л', category: 'Гигиена' },
+
+  // Моющие и расходные материалы
   { item_name: 'Губки для посуды', unit: 'шт', category: 'Расходники' },
-  { item_name: 'Полотенца бумажные', unit: 'рулон', category: 'Расходники' },
-  { item_name: 'Мусорные пакеты', unit: 'рулон', category: 'Расходники' },
-  { item_name: 'Средство для мытья полов', unit: 'л', category: 'Чистящие средства' },
-  { item_name: 'Салфетки для уборки', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Салфетки вискозные', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Тряпки для пола', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Мопы/насадки для швабр', unit: 'шт', category: 'Расходники' },
   { item_name: 'Перчатки резиновые', unit: 'пара', category: 'Расходники' },
-  { item_name: 'Мыло для рук', unit: 'л', category: 'Гигиена' },
+  { item_name: 'Перчатки одноразовые', unit: 'упак', category: 'Расходники' },
+  { item_name: 'Пакеты для мусора', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Плёнка пищевая', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Фольга алюминиевая', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Бумага пергаментная', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Бумажные полотенца', unit: 'рулон', category: 'Расходники' },
   { item_name: 'Туалетная бумага', unit: 'рулон', category: 'Гигиена' },
-  { item_name: 'Освежитель воздуха', unit: 'шт', category: 'Прочее' },
-  { item_name: 'Лампочки', unit: 'шт', category: 'Электрика' },
-  { item_name: 'Батарейки', unit: 'шт', category: 'Электрика' },
-  { item_name: 'Мешки для мусора', unit: 'рулон', category: 'Расходники' },
-  { item_name: 'Чистящее средство для стекол', unit: 'л', category: 'Чистящие средства' },
-  { item_name: 'Дезинфицирующее средство', unit: 'л', category: 'Чистящие средства' },
-  { item_name: 'Веник', unit: 'шт', category: 'Инвентарь' },
-  { item_name: 'Совок', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Салфетки бумажные', unit: 'упак', category: 'Расходники' },
+  { item_name: 'Скотч малярный/пищевой', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Одноразовые контейнеры', unit: 'шт', category: 'Расходники' },
+
+  // Инвентарь и оборудование
+  { item_name: 'Вёдра', unit: 'шт', category: 'Инвентарь' },
   { item_name: 'Швабра', unit: 'шт', category: 'Инвентарь' },
-  { item_name: 'Ведро', unit: 'шт', category: 'Инвентарь' },
-  { item_name: 'Пакеты для продуктов', unit: 'упак', category: 'Расходники' },
-  { item_name: 'Фольга', unit: 'рулон', category: 'Расходники' },
-  { item_name: 'Пищевая пленка', unit: 'рулон', category: 'Расходники' },
-  { item_name: 'Бумага для выпечки', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Щётка с совком', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Совок напольный', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Ершики для унитаза', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Сито для слива', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Лотки для сушки посуды', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Контейнеры пластиковые', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Мешки для белья/тряпок', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Запасные мешки для ведра', unit: 'шт', category: 'Инвентарь' },
 ];
 
 serve(async (req) => {
@@ -249,7 +266,7 @@ serve(async (req) => {
       itemsToInsert = itemsToInsert.concat(defaultKitchenItems.map(item => ({
         ...item,
         establishment_id: establishment_id,
-        section: 'Кухня', // Исправлено на полное название
+        section: 'Кухня',
       })));
     }
     if (sections.includes('Бар')) {
@@ -279,7 +296,7 @@ serve(async (req) => {
 
     const { error } = await supabaseAdmin
       .from('master_items')
-      .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id, section' }); // Указываем все поля для конфликта
+      .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id, section' });
 
     if (error) {
       console.error('Error seeding master items:', error);
