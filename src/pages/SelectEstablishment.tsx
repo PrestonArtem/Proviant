@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSession } from '@/components/SessionProvider';
+import { useSession, isAdmin } from '@/components/SessionProvider';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { PlusCircle, Building2 } from 'lucide-react';
+import { PlusCircle, Building2, Pencil } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface Establishment {
   id: string;
@@ -17,13 +30,24 @@ interface Establishment {
   owner_id: string | null;
 }
 
+const editEstablishmentSchema = z.object({
+  name: z.string().min(1, 'Название заведения обязательно'),
+});
+type EditEstablishmentFormValues = z.infer<typeof editEstablishmentSchema>;
+
 const SelectEstablishment: React.FC = () => {
-  const { session, profile, setSelectedEstablishmentId, allEstablishments, loading: sessionLoading } = useSession();
+  const { session, profile, setSelectedEstablishmentId, allEstablishments, loading: sessionLoading, refreshEstablishments } = useSession();
   const navigate = useNavigate();
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
   const [selectedEstablishment, setSelectedEstablishment] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
-  const [localLoading, setLocalLoading] = useState(false); // Локальное состояние загрузки для отправки форм
+  const [localLoading, setLocalLoading] = useState(false);
+  const [editingEstablishment, setEditingEstablishment] = useState<Establishment | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
+  const { register, handleSubmit, reset: resetEditForm, formState: { errors: editErrors } } = useForm<EditEstablishmentFormValues>({
+    resolver: zodResolver(editEstablishmentSchema),
+  });
 
   useEffect(() => {
     console.log('SelectEstablishment: sessionLoading:', sessionLoading, 'allEstablishments:', allEstablishments, 'session:', session);
@@ -38,7 +62,7 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Профиль пользователя не найден.');
       return;
     }
-    setLocalLoading(true); // Используем локальную загрузку для этого действия
+    setLocalLoading(true);
     const { error } = await supabase
       .from('profiles')
       .update({ establishment_id: establishmentId })
@@ -49,8 +73,8 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Ошибка при выборе заведения: ' + error.message);
     } else {
       toast.success('Заведение успешно выбрано!');
-      setSelectedEstablishmentId(establishmentId); // Обновляем контекст сессии
-      navigate('/'); // Перенаправляем на главную страницу
+      setSelectedEstablishmentId(establishmentId);
+      navigate('/');
     }
     setLocalLoading(false);
   };
@@ -60,7 +84,7 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Название заведения не может быть пустым.');
       return;
     }
-    setLocalLoading(true); // Используем локальную загрузку для этого действия
+    setLocalLoading(true);
     const { data, error } = await supabase
       .from('establishments')
       .insert({ name: newEstablishmentName.trim(), owner_id: session.user.id })
@@ -71,7 +95,6 @@ const SelectEstablishment: React.FC = () => {
       console.error('Ошибка при создании заведения:', error);
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
-      // Вызываем Edge Function для заполнения мастер-товаров
       const { error: seedError } = await supabase.functions.invoke('seed-master-items', {
         body: { establishment_id: data.id },
       });
@@ -85,12 +108,43 @@ const SelectEstablishment: React.FC = () => {
       
       setNewEstablishmentName('');
       setIsCreatingNew(false);
-      await handleSelectEstablishment(data.id); // Автоматически выбираем созданное заведение
+      await refreshEstablishments(); // Обновляем список заведений после создания
+      await handleSelectEstablishment(data.id);
     }
     setLocalLoading(false);
   };
 
-  if (sessionLoading || localLoading) { // Используем sessionLoading и localLoading
+  const handleEditClick = (establishment: Establishment) => {
+    setEditingEstablishment(establishment);
+    setIsEditDialogOpen(true);
+    resetEditForm({ name: establishment.name });
+  };
+
+  const handleUpdateEstablishment = async (data: EditEstablishmentFormValues) => {
+    if (!editingEstablishment || !profile || !isAdmin(profile.role)) {
+      toast.error('Недостаточно прав или заведение не выбрано для редактирования.');
+      return;
+    }
+
+    setLocalLoading(true);
+    const { error } = await supabase
+      .from('establishments')
+      .update({ name: data.name.trim() })
+      .eq('id', editingEstablishment.id);
+
+    if (error) {
+      console.error('Ошибка при обновлении заведения:', error);
+      toast.error('Ошибка при обновлении заведения: ' + error.message);
+    } else {
+      toast.success('Название заведения успешно обновлено!');
+      await refreshEstablishments(); // Обновляем список заведений после редактирования
+      setIsEditDialogOpen(false);
+      setEditingEstablishment(null);
+    }
+    setLocalLoading(false);
+  };
+
+  if (sessionLoading || localLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
         <LoadingSpinner />
@@ -178,8 +232,72 @@ const SelectEstablishment: React.FC = () => {
               </Button>
             </>
           )}
+
+          {isAdmin(profile?.role) && allEstablishments && allEstablishments.length > 0 && (
+            <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
+              <h3 className="text-xl font-bold text-center text-gray-900 dark:text-white">Управление заведениями (Админ)</h3>
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-gray-900 dark:text-white">Название заведения</TableHead>
+                      <TableHead className="text-right text-gray-900 dark:text-white">Действия</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {allEstablishments.map((est) => (
+                      <TableRow key={est.id}>
+                        <TableCell className="font-medium text-gray-800 dark:text-gray-200">{est.name}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEditClick(est)}
+                            disabled={localLoading}
+                          >
+                            <Pencil className="h-4 w-4 mr-2" /> Редактировать
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {/* Edit Establishment Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+          <DialogHeader>
+            <DialogTitle className="text-gray-900 dark:text-white">Редактировать заведение</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-gray-400">
+              Измените название заведения здесь. Нажмите сохранить, когда закончите.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit(handleUpdateEstablishment)} className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="name" className="text-right text-gray-900 dark:text-white">
+                Название
+              </Label>
+              <Input
+                id="name"
+                {...register('name')}
+                className="col-span-3 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white border-gray-200 dark:border-gray-600"
+              />
+              {editErrors.name && <p className="col-span-4 text-red-500 text-sm text-right">{editErrors.name.message}</p>}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)} className="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">Отмена</Button>
+              <Button type="submit" disabled={localLoading} className="bg-blue-600 text-white hover:bg-blue-700">
+                {localLoading ? 'Сохранение...' : 'Сохранить изменения'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

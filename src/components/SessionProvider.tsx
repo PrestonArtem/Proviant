@@ -18,6 +18,7 @@ interface Profile {
 interface Establishment {
   id: string;
   name: string;
+  owner_id: string | null; // Добавляем owner_id
 }
 
 interface SessionContextType {
@@ -26,7 +27,8 @@ interface SessionContextType {
   selectedEstablishmentId: string | null;
   setSelectedEstablishmentId: (id: string | null) => void;
   allEstablishments: Establishment[] | null;
-  loading: boolean; // Добавлено состояние загрузки
+  loading: boolean;
+  refreshEstablishments: () => Promise<void>; // Новая функция
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -38,7 +40,7 @@ export const isAdmin = (role: string | undefined | null) => {
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true); // Изначальное состояние - загрузка
+  const [loading, setLoading] = useState(true);
   const [selectedEstablishmentId, setSelectedEstablishmentIdState] = useState<string | null>(null);
   const [allEstablishments, setAllEstablishments] = useState<Establishment[] | null>(null);
   const navigate = useNavigate();
@@ -53,13 +55,27 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const fetchEstablishments = async () => {
+    const { data: establishmentsData, error: establishmentsError } = await supabase
+      .from('establishments')
+      .select('id, name, owner_id'); // Выбираем owner_id
+
+    if (establishmentsError) {
+      console.error('SessionProvider: Ошибка при загрузке всех заведений:', establishmentsError);
+      toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
+      setAllEstablishments([]);
+    } else {
+      console.log('SessionProvider: Получены все заведения:', establishmentsData);
+      setAllEstablishments(establishmentsData || []);
+    }
+  };
+
   useEffect(() => {
     const fetchInitialData = async (initialSession: Session | null) => {
-      setLoading(true); // Убедимся, что загрузка активна в начале получения данных
+      setLoading(true);
       setSession(initialSession);
 
       if (initialSession) {
-        // Получаем профиль
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('id, first_name, last_name, role, is_blocked, last_online_at, establishment_id')
@@ -71,7 +87,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           toast.error('Ошибка при загрузке профиля: ' + profileError.message);
           setProfile(null);
           setSelectedEstablishmentId(null);
-          setAllEstablishments([]); // Устанавливаем пустой массив при ошибке
+          setAllEstablishments([]);
           if (location.pathname !== '/login' && location.pathname !== '/blocked') {
             navigate('/login');
           }
@@ -81,7 +97,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (profileData.is_blocked) {
             await supabase.auth.signOut();
             navigate('/blocked');
-            setAllEstablishments([]); // Устанавливаем пустой массив, если заблокирован и вышел
+            setAllEstablishments([]);
           } else {
             if (!profileData.establishment_id && location.pathname !== '/select-establishment') {
               console.log('SessionProvider: Нет establishment_id в профиле, перенаправление на /select-establishment');
@@ -97,45 +113,28 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
             } else {
               console.log('SessionProvider: В профиле нет establishment_id, но на /select-establishment. Остаемся.');
             }
+            await fetchEstablishments(); // Загружаем заведения после профиля
           }
         }
-
-        // Получаем все заведения
-        const { data: establishmentsData, error: establishmentsError } = await supabase
-          .from('establishments')
-          .select('id, name');
-
-        if (establishmentsError) {
-          console.error('SessionProvider: Ошибка при загрузке всех заведений:', establishmentsError);
-          toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
-          setAllEstablishments([]);
-        } else {
-          console.log('SessionProvider: Получены все заведения:', establishmentsData);
-          setAllEstablishments(establishmentsData || []);
-        }
       } else {
-        // Нет сессии
         console.log('SessionProvider: Нет текущей сессии. Очистка профиля и заведений.');
         setProfile(null);
         setSelectedEstablishmentId(null);
-        setAllEstablishments([]); // Устанавливаем пустой массив, если нет сессии
+        setAllEstablishments([]);
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
       }
-      setLoading(false); // Устанавливаем загрузку в false после всех операций
+      setLoading(false);
     };
 
-    // Изначальная проверка сессии
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       console.log('SessionProvider: Изначальная проверка сессии:', initialSession);
       fetchInitialData(initialSession);
     });
 
-    // Слушаем изменения состояния аутентификации
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
       console.log('SessionProvider: Событие изменения состояния аутентификации:', _event, 'Сессия:', currentSession);
-      // Повторно получаем все данные при изменении состояния аутентификации
       fetchInitialData(currentSession);
     });
 
@@ -162,7 +161,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   return (
-    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, loading }}>
+    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, loading, refreshEstablishments: fetchEstablishments }}>
       {children}
     </SessionContext.Provider>
   );
