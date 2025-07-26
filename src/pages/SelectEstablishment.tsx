@@ -18,59 +18,41 @@ interface Establishment {
 }
 
 const SelectEstablishment: React.FC = () => {
-  const { session, profile, setSelectedEstablishmentId, allEstablishments } = useSession(); // Используем allEstablishments из контекста
+  const { session, profile, setSelectedEstablishmentId, allEstablishments, loading: sessionLoading } = useSession();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
   const [selectedEstablishment, setSelectedEstablishment] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [localLoading, setLocalLoading] = useState(false); // Локальное состояние загрузки для отправки форм
 
   useEffect(() => {
-    if (!session) {
+    console.log('SelectEstablishment: sessionLoading:', sessionLoading, 'allEstablishments:', allEstablishments, 'session:', session);
+    if (!sessionLoading && !session) {
+      console.log('SelectEstablishment: Нет сессии и не загружается, перенаправление на логин.');
       navigate('/login');
-      return;
     }
-    // Если allEstablishments уже загружены, используем их
-    if (allEstablishments !== null) {
-      setLoading(false);
-    } else {
-      // Если нет, то SessionProvider еще загружает их, ждем
-      // В данном случае, SessionProvider уже загружает их, так что этот else блок может быть не нужен
-      // Но оставим его для ясности, если бы логика была другой
-      const checkEstablishments = async () => {
-        if (allEstablishments === null) {
-          // Ждем, пока SessionProvider загрузит allEstablishments
-          // В реальном приложении можно было бы использовать isLoading из useSession
-          // или передать функцию для повторной загрузки
-          setTimeout(checkEstablishments, 100); // Проверяем снова через 100мс
-        } else {
-          setLoading(false);
-        }
-      };
-      checkEstablishments();
-    }
-  }, [session, navigate, allEstablishments]);
+  }, [sessionLoading, session, navigate]);
 
   const handleSelectEstablishment = async (establishmentId: string) => {
     if (!profile?.id) {
       toast.error('Профиль пользователя не найден.');
       return;
     }
-    setLoading(true);
+    setLocalLoading(true); // Используем локальную загрузку для этого действия
     const { error } = await supabase
       .from('profiles')
       .update({ establishment_id: establishmentId })
       .eq('id', profile.id);
 
     if (error) {
-      console.error('Error updating profile establishment:', error);
+      console.error('Ошибка при обновлении заведения в профиле:', error);
       toast.error('Ошибка при выборе заведения: ' + error.message);
     } else {
       toast.success('Заведение успешно выбрано!');
       setSelectedEstablishmentId(establishmentId); // Обновляем контекст сессии
       navigate('/'); // Перенаправляем на главную страницу
     }
-    setLoading(false);
+    setLocalLoading(false);
   };
 
   const handleCreateEstablishment = async () => {
@@ -78,7 +60,7 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Название заведения не может быть пустым.');
       return;
     }
-    setLoading(true);
+    setLocalLoading(true); // Используем локальную загрузку для этого действия
     const { data, error } = await supabase
       .from('establishments')
       .insert({ name: newEstablishmentName.trim(), owner_id: session.user.id })
@@ -86,7 +68,7 @@ const SelectEstablishment: React.FC = () => {
       .single();
 
     if (error) {
-      console.error('Error creating establishment:', error);
+      console.error('Ошибка при создании заведения:', error);
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
       // Вызываем Edge Function для заполнения мастер-товаров
@@ -95,7 +77,7 @@ const SelectEstablishment: React.FC = () => {
       });
 
       if (seedError) {
-        console.error('Error seeding master items:', seedError);
+        console.error('Ошибка при заполнении мастер-товаров:', seedError);
         toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + seedError.message);
       } else {
         toast.success('Заведение успешно создано и список товаров заполнен!');
@@ -105,10 +87,10 @@ const SelectEstablishment: React.FC = () => {
       setIsCreatingNew(false);
       await handleSelectEstablishment(data.id); // Автоматически выбираем созданное заведение
     }
-    setLoading(false);
+    setLocalLoading(false);
   };
 
-  if (loading || allEstablishments === null) { // Добавлена проверка allEstablishments
+  if (sessionLoading || localLoading) { // Используем sessionLoading и localLoading
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
         <LoadingSpinner />
@@ -134,17 +116,23 @@ const SelectEstablishment: React.FC = () => {
                     <SelectValue placeholder="Выберите заведение" />
                   </SelectTrigger>
                   <SelectContent>
-                    {allEstablishments.map((est) => (
-                      <SelectItem key={est.id} value={est.id}>
-                        {est.name}
+                    {allEstablishments && allEstablishments.length > 0 ? (
+                      allEstablishments.map((est) => (
+                        <SelectItem key={est.id} value={est.id}>
+                          {est.name}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="no-establishments" disabled>
+                        Нет доступных заведений
                       </SelectItem>
-                    ))}
+                    )}
                   </SelectContent>
                 </Select>
               </div>
               <Button
                 onClick={() => selectedEstablishment && handleSelectEstablishment(selectedEstablishment)}
-                disabled={!selectedEstablishment || loading}
+                disabled={!selectedEstablishment || localLoading}
                 className="w-full"
               >
                 Войти в заведение
@@ -176,7 +164,7 @@ const SelectEstablishment: React.FC = () => {
               </div>
               <Button
                 onClick={handleCreateEstablishment}
-                disabled={!newEstablishmentName.trim() || loading}
+                disabled={!newEstablishmentName.trim() || localLoading}
                 className="w-full"
               >
                 Создать и войти
