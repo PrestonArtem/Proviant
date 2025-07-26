@@ -128,14 +128,15 @@ const SelectEstablishment: React.FC = () => {
       console.error('Ошибка при создании заведения:', error);
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
-      const { error: seedError } = await supabase.functions.invoke('seed-master-items', {
+      const { data: seedData, error: seedError } = await supabase.functions.invoke('seed-master-items', {
         body: { establishment_id: data.id, sections: selectedSections }, // Передаем выбранные разделы
       });
 
       if (seedError) {
-        console.error('Ошибка при заполнении мастер-товаров:', seedError);
-        toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + seedError.message);
+        console.error('Ошибка при заполнении мастер-товаров (полный объект ошибки):', seedError);
+        toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + (seedError.message || 'Неизвестная ошибка'));
       } else {
+        console.log('Результат заполнения мастер-товаров:', seedData);
         toast.success('Заведение успешно создано и список товаров заполнен!');
       }
       
