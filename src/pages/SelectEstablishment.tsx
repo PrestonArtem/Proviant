@@ -128,16 +128,36 @@ const SelectEstablishment: React.FC = () => {
       console.error('Ошибка при создании заведения:', error);
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
-      const { data: seedData, error: seedError } = await supabase.functions.invoke('seed-master-items', {
-        body: { establishment_id: data.id, sections: selectedSections }, // Передаем выбранные разделы
-      });
-
-      if (seedError) {
-        console.error('Ошибка при заполнении мастер-товаров (полный объект ошибки):', seedError);
-        toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + (seedError.message || 'Неизвестная ошибка'));
-      } else {
-        console.log('Результат заполнения мастер-товаров:', seedData);
-        toast.success('Заведение успешно создано и список товаров заполнен!');
+      console.log('Заведение успешно создано:', data);
+      try {
+        const { data: seedData, error: seedError } = await supabase.functions.invoke('seed-master-items', {
+          body: { establishment_id: data.id, sections: selectedSections }, // Передаем выбранные разделы
+        });
+  
+        if (seedError) {
+          console.error('Ошибка при заполнении мастер-товаров (полный объект ошибки):', seedError);
+          // Попытка извлечь более детальное сообщение об ошибке из Edge Function
+          let errorMessage = 'Неизвестная ошибка при заполнении списка товаров.';
+          if (seedError.context && typeof seedError.context === 'object' && 'error' in seedError.context) {
+            try {
+              const parsedError = JSON.parse(seedError.context.error as string);
+              errorMessage = parsedError.error || errorMessage;
+              if (parsedError.details) errorMessage += ` Детали: ${parsedError.details}`;
+              if (parsedError.hint) errorMessage += ` Подсказка: ${parsedError.hint}`;
+            } catch (parseError) {
+              errorMessage = seedError.context.error as string; // Если не JSON, используем как есть
+            }
+          } else if (seedError.message) {
+            errorMessage = seedError.message;
+          }
+          toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + errorMessage);
+        } else {
+          console.log('Результат заполнения мастер-товаров:', seedData);
+          toast.success('Заведение успешно создано и список товаров заполнен!');
+        }
+      } catch (invokeError: any) {
+        console.error('Непредвиденная ошибка при вызове Edge Function:', invokeError);
+        toast.error('Непредвиденная ошибка при вызове функции заполнения товаров: ' + invokeError.message);
       }
       
       setNewEstablishmentName('');
