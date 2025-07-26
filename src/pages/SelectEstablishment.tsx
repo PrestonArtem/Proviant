@@ -138,33 +138,28 @@ const SelectEstablishment: React.FC = () => {
           console.error('Raw seedError object from Edge Function invocation:', seedError); // Log the full error object
           let displayMessage = 'Произошла ошибка при заполнении списка товаров.';
           
-          // Check if seedError.context exists and is an object
-          if (seedError.context && typeof seedError.context === 'object') {
-            // The actual error details from the Edge Function are in seedError.context
-            const edgeFunctionError = seedError.context as {
-              status?: string;
-              message?: string;
-              code?: string;
-              details?: string;
-              hint?: string;
-              fullSupabaseError?: string;
-              fullError?: string; // For unexpected errors
-            };
-
-            if (edgeFunctionError.message) {
-              displayMessage = edgeFunctionError.message;
+          // Check if seedError.context exists and is a Response object
+          if (seedError.context instanceof Response) {
+            try {
+              const errorBody = await seedError.context.json(); // Attempt to parse JSON from Response body
+              console.error('Parsed Edge Function error body:', errorBody);
+              if (errorBody.error) {
+                displayMessage = errorBody.error;
+              } else if (errorBody.message) {
+                displayMessage = errorBody.message;
+              }
+              if (errorBody.details) {
+                displayMessage += ` Детали: ${errorBody.details}`;
+              }
+              if (errorBody.hint) {
+                displayMessage += ` Подсказка: ${errorBody.hint}`;
+              }
+            } catch (parseError) {
+              console.error('Failed to parse Edge Function error response as JSON:', parseError);
+              displayMessage = `Edge Function вернула ошибку: ${seedError.context.status} ${seedError.context.statusText}`;
             }
-            if (edgeFunctionError.details) {
-              displayMessage += ` Детали: ${edgeFunctionError.details}`;
-            }
-            if (edgeFunctionError.hint) {
-              displayMessage += ` Подсказка: ${edgeFunctionError.hint}`;
-            }
-            // Log the parsed details for debugging
-            console.error('Parsed Edge Function error details:', edgeFunctionError);
-          } else {
-            // Fallback if context is not as expected
-            displayMessage = seedError.message || 'Неизвестная ошибка Edge Function.';
+          } else if (seedError.message) {
+            displayMessage = seedError.message;
           }
           toast.error('Заведение создано, но произошла ошибка: ' + displayMessage);
         } else {
