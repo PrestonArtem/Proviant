@@ -34,14 +34,14 @@ const Header = () => {
 
   return (
     <header className={cn(
-      "bg-white dark:bg-gray-800 shadow-md p-4 flex justify-between items-center fixed top-0 left-0 w-full z-10 transition-transform duration-300 ease-in-out",
+      "bg-white dark:bg-gray-800 shadow-md p-4 flex justify-between items-center fixed top-0 left-0 w-full z-10 transition-transform duration-300 ease-in-out h-[72px]", // Добавлено h-[72px]
       headerVisibilityClass
     )}>
       <div className="flex items-center space-x-4">
         {/* Кнопка для выпадающего меню - теперь всегда видна */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon"> {/* Удален md:hidden */}
+            <Button variant="outline" size="icon">
               <Menu className="h-5 w-5" />
               <span className="sr-only">Открыть меню навигации</span>
             </Button>
