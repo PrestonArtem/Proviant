@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Menu } from 'lucide-react'; // Импортируем иконку меню
+import CurrentEstablishmentDisplay from './CurrentEstablishmentDisplay'; // Импортируем новый компонент
 
 const Header = () => {
   const navigate = useNavigate();
@@ -82,6 +83,7 @@ const Header = () => {
         </nav>
       </div>
       <div className="flex items-center space-x-4">
+        <CurrentEstablishmentDisplay /> {/* Добавляем отображение текущего заведения */}
         <Button onClick={handleLogout} variant="outline" className="flex-shrink-0">
           Выйти
         </Button>
