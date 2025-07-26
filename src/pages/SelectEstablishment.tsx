@@ -63,11 +63,12 @@ const SelectEstablishment: React.FC = () => {
 
   const availableSections = ['Кухня', 'Бар', 'Хоз. товары']; // Доступные разделы
 
-  // Разделяем заведения на активные и запланированные к удалению
-  const { activeEstablishments, scheduledForDeletionEstablishments } = useMemo(() => {
+  // Разделяем заведения на активные, запланированные к удалению и принадлежащие текущему пользователю
+  const { activeEstablishments, scheduledForDeletionEstablishments, ownedEstablishments } = useMemo(() => {
     const now = new Date();
     const active: Establishment[] = [];
     const scheduled: Establishment[] = [];
+    const owned: Establishment[] = [];
 
     (allEstablishmentsIncludingScheduled || []).forEach(est => {
       if (est.deletion_scheduled_at && new Date(est.deletion_scheduled_at) > now) {
@@ -75,9 +76,13 @@ const SelectEstablishment: React.FC = () => {
       } else {
         active.push(est);
       }
+      // Проверяем, является ли текущий пользователь владельцем этого заведения
+      if (profile && est.owner_id === profile.id) {
+        owned.push(est);
+      }
     });
-    return { activeEstablishments: active, scheduledForDeletionEstablishments: scheduled };
-  }, [allEstablishmentsIncludingScheduled]);
+    return { activeEstablishments: active, scheduledForDeletionEstablishments: scheduled, ownedEstablishments: owned };
+  }, [allEstablishmentsIncludingScheduled, profile]);
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -262,6 +267,44 @@ const SelectEstablishment: React.FC = () => {
     );
   };
 
+  const handleForceDeleteEstablishment = async (establishmentId: string, establishmentName: string) => {
+    if (!session?.user || !profile) {
+      toast.error('Вы не авторизованы или профиль не загружен.');
+      return;
+    }
+
+    setLocalLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-establishment-and-data', {
+        body: { establishment_id: establishmentId },
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (error) {
+        console.error('Ошибка при вызове Edge Function delete-establishment-and-data:', error);
+        toast.error('Ошибка при немедленном удалении: ' + (error.context?.message || error.message));
+      } else {
+        console.log('Edge Function response:', data);
+        toast.success(`Заведение "${establishmentName}" и все связанные данные удалены немедленно!`);
+        await refreshEstablishments(); // Refresh the list of establishments
+
+        // If the deleted establishment was the currently selected one, clear it and navigate
+        if (selectedEstablishmentId === establishmentId) {
+          setSelectedEstablishmentId(null);
+          navigate('/select-establishment');
+        }
+      }
+    } catch (error: any) {
+      console.error('Непредвиденная ошибка при немедленном удалении заведения:', error);
+      toast.error('Непредвиденная ошибка при немедленном удалении: ' + error.message);
+    } finally {
+      setLocalLoading(false);
+    }
+  };
+
   if (sessionLoading || localLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
@@ -439,6 +482,60 @@ const SelectEstablishment: React.FC = () => {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Нет</AlertDialogCancel>
                               <AlertDialogAction onClick={() => handleCancelDeletion(est.id, est.name)}>Да, отменить</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Немедленное удаление (только для владельцев или админов) */}
+          {(isAdmin(profile?.role) || ownedEstablishments.length > 0) && (
+            <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
+              <h3 className="text-xl font-bold text-center text-red-600 dark:text-red-400">Немедленное удаление заведений</h3>
+              <p className="text-center text-gray-600 dark:text-gray-400">
+                Внимание: Это действие необратимо и немедленно удалит заведение и все связанные с ним данные.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {ownedEstablishments.map((est) => (
+                  <Card key={est.id} className="bg-white dark:bg-gray-800 shadow-sm border-red-500">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+                        <Building2 className="h-5 w-5 mr-2 text-red-600 dark:text-red-400" />
+                        {est.name}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                      <div className="flex items-center text-gray-700 dark:text-gray-300">
+                        <span className="font-medium mr-2">Владелец:</span>
+                        <span>{est.owner_id === profile?.id ? 'Вы' : 'Другой пользователь'}</span>
+                      </div>
+                      <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              disabled={localLoading}
+                              className="w-full"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" /> Удалить немедленно
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Вы уверены, что хотите удалить заведение немедленно?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Это действие **необратимо**. Заведение "{est.name}" и **все связанные с ним данные (заявки, списания, товары) будут удалены немедленно и безвозвратно**.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Отмена</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleForceDeleteEstablishment(est.id, est.name)}>Удалить немедленно</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
