@@ -311,22 +311,22 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
             <TableHeader>
               <TableRow>
                 <TableHead className="text-gray-900 dark:text-white">Название</TableHead>
-                <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-                <TableHead className="text-gray-900 dark:text-white">Категория</TableHead>
-                <TableHead className="text-gray-900 dark:text-white">Действия</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[180px]">Категория</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[80px] text-center">Действия</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {masterItems.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                  <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
-                  <TableCell>
+                  <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
+                  <TableCell className="w-[180px]">
                     <Select
                       value={item.category === null ? 'no-category' : item.category}
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
                     >
-                      <SelectTrigger className="w-full"> {/* Изменено с w-[180px] на w-full */}
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Выберите категорию" />
                       </SelectTrigger>
                       <SelectContent>
@@ -337,7 +337,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="w-[80px] text-center">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm" className="h-8 w-8 p-0">

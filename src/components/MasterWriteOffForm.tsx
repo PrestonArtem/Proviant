@@ -235,9 +235,9 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Причина списания</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[120px]">Количество</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[180px]">Причина списания</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -246,8 +246,8 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                       return (
                         <TableRow key={item.id}>
                           <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
-                          <TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
+                          <TableCell className="w-[120px]">
                             <Input
                               type="number"
                               step="0.01"
@@ -259,12 +259,12 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                               <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].quantity.message}</p>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="w-[180px]">
                             <Select
                               onValueChange={(value) => setValue(`items.${originalIndex}.reason`, value)}
                               value={getValues(`items.${originalIndex}.reason`) || ''}
                             >
-                              <SelectTrigger className="w-full"> {/* Изменено с w-[180px] на w-full */}
+                              <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Выберите причину" />
                               </SelectTrigger>
                               <SelectContent>
