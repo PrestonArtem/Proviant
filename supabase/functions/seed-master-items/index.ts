@@ -1,5 +1,6 @@
-/// <reference lib="deno.ns" />
+// @ts-ignore
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+// @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 const corsHeaders = {
@@ -122,7 +123,9 @@ serve(async (req) => {
     }
 
     const supabaseAdmin = createClient(
+      // @ts-ignore
       Deno.env.get('SUPABASE_URL') ?? '',
+      // @ts-ignore
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
@@ -131,11 +134,14 @@ serve(async (req) => {
       establishment_id: establishment_id,
     }));
 
+    console.log('Attempting to insert items:', JSON.stringify(itemsToInsert.slice(0, 5))); // Логируем первые 5 элементов
+    console.log('Total items to insert:', itemsToInsert.length);
+
     const { error } = await supabaseAdmin.from('master_items').insert(itemsToInsert);
 
     if (error) {
       console.error('Error seeding master items:', error);
-      return new Response(JSON.stringify({ error: error.message }), {
+      return new Response(JSON.stringify({ error: error.message, details: JSON.stringify(error) }), { // Добавляем больше деталей об ошибке
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
@@ -145,9 +151,9 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
-  } catch (error) {
+  } catch (error: any) { // Ловим любые ошибки
     console.error('Unexpected error in seed-master-items:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: error.message || 'Unknown error', details: JSON.stringify(error) }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     });
