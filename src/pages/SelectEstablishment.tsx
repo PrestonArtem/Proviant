@@ -5,11 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { PlusCircle, Building2, Pencil, Trash2, Clock, XCircle } from 'lucide-react'; // Добавлена XCircle
+import { PlusCircle, Building2, Pencil, Trash2, Clock, XCircle, CheckCircle2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -33,7 +32,6 @@ import {
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, addDays } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -53,7 +51,6 @@ const SelectEstablishment: React.FC = () => {
   const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, allEstablishmentsIncludingScheduled, loading: sessionLoading, refreshEstablishments } = useSession();
   const navigate = useNavigate();
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
-  const [selectedEstablishment, setSelectedEstablishment] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [localLoading, setLocalLoading] = useState(false);
   const [editingEstablishment, setEditingEstablishment] = useState<Establishment | null>(null);
@@ -80,9 +77,7 @@ const SelectEstablishment: React.FC = () => {
   }, [allEstablishmentsIncludingScheduled]);
 
   useEffect(() => {
-    console.log('SelectEstablishment: sessionLoading:', sessionLoading, 'allEstablishments:', allEstablishments, 'session:', session);
     if (!sessionLoading && !session) {
-      console.log('SelectEstablishment: Нет сессии и не загружается, перенаправление на логин.');
       navigate('/login');
     }
   }, [sessionLoading, session, navigate]);
@@ -289,219 +284,189 @@ const SelectEstablishment: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+      <Card className="w-full max-w-4xl p-6 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold flex items-center justify-center">
-            <Building2 className="h-6 w-6 mr-2" /> Выберите заведение
+            <Building2 className="h-6 w-6 mr-2" /> Управление заведениями
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {!isCreatingNew ? (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="select-establishment">Существующие заведения</Label>
-                <Select onValueChange={setSelectedEstablishment} value={selectedEstablishment || ''}>
-                  <SelectTrigger id="select-establishment" className="w-full">
-                    <SelectValue placeholder="Выберите заведение" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeEstablishments && activeEstablishments.length > 0 ? (
-                      activeEstablishments.map((est) => (
-                        <SelectItem key={est.id} value={est.id}>
-                          {est.name}
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <SelectItem value="no-establishments" disabled>
-                        Нет доступных заведений
-                      </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button
-                onClick={() => selectedEstablishment && handleSelectEstablishment(selectedEstablishment)}
-                disabled={!selectedEstablishment || localLoading}
-                className="w-full"
-              >
-                Войти в заведение
-              </Button>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white dark:bg-gray-800 px-2 text-muted-foreground">
-                  Или
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => setIsCreatingNew(true)}
-                className="w-full flex items-center"
-              >
-                <PlusCircle className="h-4 w-4 mr-2" /> Создать новое заведение
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="new-establishment-name">Название нового заведения</Label>
-                <Input
-                  id="new-establishment-name"
-                  type="text"
-                  value={newEstablishmentName}
-                  onChange={(e) => setNewEstablishmentName(e.target.value)}
-                  placeholder="Введите название заведения"
-                />
-              </div>
-              <Button
-                onClick={handleCreateEstablishment}
-                disabled={!newEstablishmentName.trim() || localLoading}
-                className="w-full"
-              >
-                Создать и войти
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setIsCreatingNew(false)}
-                className="w-full"
-              >
-                Отмена
-              </Button>
-            </>
-          )}
+        <CardContent className="space-y-8">
+          {/* Создать новое заведение */}
+          <div className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+              <PlusCircle className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" /> Создать новое заведение
+            </h3>
+            <div className="space-y-2">
+              <Label htmlFor="new-establishment-name">Название нового заведения</Label>
+              <Input
+                id="new-establishment-name"
+                type="text"
+                value={newEstablishmentName}
+                onChange={(e) => setNewEstablishmentName(e.target.value)}
+                placeholder="Введите название заведения"
+              />
+            </div>
+            <Button
+              onClick={handleCreateEstablishment}
+              disabled={!newEstablishmentName.trim() || localLoading}
+              className="w-full mt-4"
+            >
+              Создать и войти
+            </Button>
+          </div>
 
-          {isAdmin(profile?.role) && activeEstablishments && activeEstablishments.length > 0 && (
-            <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
-              <h3 className="text-xl font-bold text-center text-gray-900 dark:text-white">Управление заведениями (Админ)</h3>
-              <div className="overflow-x-auto">
-                <Table className="min-w-full">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-gray-900 dark:text-white">Название заведения</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Статус</TableHead>
-                      <TableHead className="text-right text-gray-900 dark:text-white">Действия</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {activeEstablishments.map((est) => (
-                      <TableRow key={est.id}>
-                        <TableCell className="font-medium text-gray-800 dark:text-gray-200">{est.name}</TableCell>
-                        <TableCell className="text-gray-800 dark:text-gray-200">
-                          <span className="text-green-500">Активно</span>
-                        </TableCell>
-                        <TableCell className="text-right flex flex-col sm:flex-row justify-end gap-2">
+          {/* Активные заведения */}
+          {activeEstablishments && activeEstablishments.length > 0 && (
+            <div className="border rounded-lg shadow-sm p-4 bg-gray-50 dark:bg-gray-700">
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Активные заведения</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {activeEstablishments.map((est) => (
+                  <Card key={est.id} className="bg-white dark:bg-gray-800 shadow-sm">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+                        <Building2 className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" />
+                        {est.name}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                      <div className="flex items-center text-gray-700 dark:text-gray-300">
+                        <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
+                        <span>Активно</span>
+                      </div>
+                      <div className="pt-2 border-t border-gray-100 dark:border-gray-700 space-y-2">
+                        {selectedEstablishmentId !== est.id ? (
+                          <Button
+                            onClick={() => handleSelectEstablishment(est.id)}
+                            disabled={localLoading}
+                            className="w-full"
+                          >
+                            Выбрать
+                          </Button>
+                        ) : (
                           <Button
                             variant="outline"
-                            size="sm"
-                            onClick={() => handleEditClick(est)}
-                            disabled={localLoading}
+                            disabled
+                            className="w-full border-green-500 text-green-500 dark:border-green-400 dark:text-green-400"
                           >
-                            <Pencil className="h-4 w-4 mr-2" /> Редактировать
+                            Выбрано
                           </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                disabled={localLoading}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" /> Удалить
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Вы уверены, что хотите удалить заведение?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Это действие нельзя отменить. Будут удалены все данные, связанные с заведением "{est.name}" (заявки, списания, товары).
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteEstablishment(est.id, est.name)}>Удалить навсегда</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={localLoading}
-                              >
-                                <Clock className="h-4 w-4 mr-2" /> Запланировать сброс
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Запланировать сброс данных?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Данные заведения "{est.name}" (заявки, списания, товары) будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                        )}
+                        {isAdmin(profile?.role) && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditClick(est)}
+                              disabled={localLoading}
+                              className="w-full"
+                            >
+                              <Pencil className="h-4 w-4 mr-2" /> Редактировать
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={localLoading}
+                                  className="w-full"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" /> Удалить
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Вы уверены, что хотите удалить заведение?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Это действие нельзя отменить. Будут удалены все данные, связанные с заведением "{est.name}" (заявки, списания, товары).
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Отмена</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDeleteEstablishment(est.id, est.name)}>Удалить навсегда</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={localLoading}
+                                  className="w-full"
+                                >
+                                  <Clock className="h-4 w-4 mr-2" /> Запланировать сброс
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Запланировать сброс данных?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Данные заведения "{est.name}" (заявки, списания, товары) будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Отмена</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
             </div>
           )}
 
+          {/* Запланированные удаления */}
           {isAdmin(profile?.role) && scheduledForDeletionEstablishments && scheduledForDeletionEstablishments.length > 0 && (
             <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
               <h3 className="text-xl font-bold text-center text-gray-900 dark:text-white">Запланированные удаления</h3>
-              <div className="overflow-x-auto">
-                <Table className="min-w-full">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-gray-900 dark:text-white">Название заведения</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Дата удаления</TableHead>
-                      <TableHead className="text-right text-gray-900 dark:text-white">Действия</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {scheduledForDeletionEstablishments.map((est) => (
-                      <TableRow key={est.id}>
-                        <TableCell className="font-medium text-gray-800 dark:text-gray-200">{est.name}</TableCell>
-                        <TableCell className="text-gray-800 dark:text-gray-200">
-                          <span className="flex items-center text-orange-500">
-                            <Clock className="h-4 w-4 mr-1" /> {est.deletion_scheduled_at ? format(new Date(est.deletion_scheduled_at), 'PPP', { locale: ru }) : 'N/A'}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={localLoading}
-                                className="text-green-600 border-green-600 hover:bg-green-50 dark:text-green-400 dark:border-green-400 dark:hover:bg-green-900"
-                              >
-                                <XCircle className="h-4 w-4 mr-2" /> Отменить удаление
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Отменить запланированное удаление?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Вы уверены, что хотите отменить удаление заведения "{est.name}"? Оно снова станет активным.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Нет</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleCancelDeletion(est.id, est.name)}>Да, отменить</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {scheduledForDeletionEstablishments.map((est) => (
+                  <Card key={est.id} className="bg-white dark:bg-gray-800 shadow-sm border-orange-500">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+                        <Building2 className="h-5 w-5 mr-2 text-orange-600 dark:text-orange-400" />
+                        {est.name}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                      <div className="flex items-center text-gray-700 dark:text-gray-300">
+                        <Clock className="h-4 w-4 mr-2 text-orange-500" />
+                        <span>Удаление: {est.deletion_scheduled_at ? format(new Date(est.deletion_scheduled_at), 'PPP', { locale: ru }) : 'N/A'}</span>
+                      </div>
+                      <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={localLoading}
+                              className="w-full text-green-600 border-green-600 hover:bg-green-50 dark:text-green-400 dark:border-green-400 dark:hover:bg-green-900"
+                            >
+                              <XCircle className="h-4 w-4 mr-2" /> Отменить удаление
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Отменить запланированное удаление?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Вы уверены, что хотите отменить удаление заведения "{est.name}"? Оно снова станет активным.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Нет</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleCancelDeletion(est.id, est.name)}>Да, отменить</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
             </div>
           )}
