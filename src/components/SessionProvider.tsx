@@ -19,7 +19,7 @@ interface Establishment {
   id: string;
   name: string;
   owner_id: string | null;
-  deletion_scheduled_at: string | null; // Добавляем новое поле
+  deletion_scheduled_at: string | null;
 }
 
 interface SessionContextType {
@@ -27,7 +27,8 @@ interface SessionContextType {
   profile: Profile | null;
   selectedEstablishmentId: string | null;
   setSelectedEstablishmentId: (id: string | null) => void;
-  allEstablishments: Establishment[] | null;
+  allEstablishments: Establishment[] | null; // Активные заведения
+  allEstablishmentsIncludingScheduled: Establishment[] | null; // Все заведения, включая запланированные к удалению
   loading: boolean;
   refreshEstablishments: () => Promise<void>;
 }
@@ -43,7 +44,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEstablishmentId, setSelectedEstablishmentIdState] = useState<string | null>(null);
-  const [allEstablishments, setAllEstablishments] = useState<Establishment[] | null>(null);
+  const [allEstablishments, setAllEstablishments] = useState<Establishment[] | null>(null); // Активные
+  const [allEstablishmentsIncludingScheduled, setAllEstablishmentsIncludingScheduled] = useState<Establishment[] | null>(null); // Все
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -59,23 +61,24 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const fetchEstablishments = async () => {
     const { data: establishmentsData, error: establishmentsError } = await supabase
       .from('establishments')
-      .select('id, name, owner_id, deletion_scheduled_at'); // Выбираем новое поле
+      .select('id, name, owner_id, deletion_scheduled_at');
 
     if (establishmentsError) {
       console.error('SessionProvider: Ошибка при загрузке всех заведений:', establishmentsError);
       toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
       setAllEstablishments([]);
+      setAllEstablishmentsIncludingScheduled([]);
     } else {
-      // Фильтруем заведения, которые запланированы к удалению в будущем
       const now = new Date();
       const filteredEstablishments = (establishmentsData || []).filter(est => {
         if (est.deletion_scheduled_at) {
-          return new Date(est.deletion_scheduled_at) <= now; // Показываем только те, у которых дата удаления в прошлом или не установлена
+          return new Date(est.deletion_scheduled_at) <= now;
         }
-        return true; // Показываем, если не запланировано к удалению
+        return true;
       });
-      console.log('SessionProvider: Получены все заведения (отфильтрованные):', filteredEstablishments);
+      console.log('SessionProvider: Получены активные заведения:', filteredEstablishments);
       setAllEstablishments(filteredEstablishments);
+      setAllEstablishmentsIncludingScheduled(establishmentsData || []); // Сохраняем все заведения
     }
   };
 
@@ -97,6 +100,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setProfile(null);
           setSelectedEstablishmentId(null);
           setAllEstablishments([]);
+          setAllEstablishmentsIncludingScheduled([]);
           if (location.pathname !== '/login' && location.pathname !== '/blocked') {
             navigate('/login');
           }
@@ -107,6 +111,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
             await supabase.auth.signOut();
             navigate('/blocked');
             setAllEstablishments([]);
+            setAllEstablishmentsIncludingScheduled([]);
           } else {
             if (!profileData.establishment_id && location.pathname !== '/select-establishment') {
               console.log('SessionProvider: Нет establishment_id в профиле, перенаправление на /select-establishment');
@@ -130,6 +135,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setProfile(null);
         setSelectedEstablishmentId(null);
         setAllEstablishments([]);
+        setAllEstablishmentsIncludingScheduled([]);
         if (location.pathname !== '/login' && location.pathname !== '/blocked') {
           navigate('/login');
         }
@@ -170,7 +176,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   return (
-    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, loading, refreshEstablishments: fetchEstablishments }}>
+    <SessionContext.Provider value={{ session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, allEstablishmentsIncludingScheduled, loading, refreshEstablishments: fetchEstablishments }}>
       {children}
     </SessionContext.Provider>
   );

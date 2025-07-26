@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession, isAdmin } from '@/components/SessionProvider';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { PlusCircle, Building2, Pencil, Trash2, Clock } from 'lucide-react';
+import { PlusCircle, Building2, Pencil, Trash2, Clock, XCircle } from 'lucide-react'; // Добавлена XCircle
 import {
   Dialog,
   DialogContent,
@@ -50,7 +50,7 @@ const editEstablishmentSchema = z.object({
 type EditEstablishmentFormValues = z.infer<typeof editEstablishmentSchema>;
 
 const SelectEstablishment: React.FC = () => {
-  const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, loading: sessionLoading, refreshEstablishments } = useSession();
+  const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, allEstablishmentsIncludingScheduled, loading: sessionLoading, refreshEstablishments } = useSession();
   const navigate = useNavigate();
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
   const [selectedEstablishment, setSelectedEstablishment] = useState<string | null>(null);
@@ -62,6 +62,22 @@ const SelectEstablishment: React.FC = () => {
   const { register, handleSubmit, reset: resetEditForm, formState: { errors: editErrors } } = useForm<EditEstablishmentFormValues>({
     resolver: zodResolver(editEstablishmentSchema),
   });
+
+  // Разделяем заведения на активные и запланированные к удалению
+  const { activeEstablishments, scheduledForDeletionEstablishments } = useMemo(() => {
+    const now = new Date();
+    const active: Establishment[] = [];
+    const scheduled: Establishment[] = [];
+
+    (allEstablishmentsIncludingScheduled || []).forEach(est => {
+      if (est.deletion_scheduled_at && new Date(est.deletion_scheduled_at) > now) {
+        scheduled.push(est);
+      } else {
+        active.push(est);
+      }
+    });
+    return { activeEstablishments: active, scheduledForDeletionEstablishments: scheduled };
+  }, [allEstablishmentsIncludingScheduled]);
 
   useEffect(() => {
     console.log('SelectEstablishment: sessionLoading:', sessionLoading, 'allEstablishments:', allEstablishments, 'session:', session);
@@ -242,6 +258,27 @@ const SelectEstablishment: React.FC = () => {
     setLocalLoading(false);
   };
 
+  const handleCancelDeletion = async (establishmentId: string, establishmentName: string) => {
+    if (!profile || !isAdmin(profile.role)) {
+      toast.error('Недостаточно прав для отмены удаления.');
+      return;
+    }
+    setLocalLoading(true);
+    const { error } = await supabase
+      .from('establishments')
+      .update({ deletion_scheduled_at: null })
+      .eq('id', establishmentId);
+
+    if (error) {
+      console.error('Ошибка при отмене удаления:', error);
+      toast.error('Ошибка при отмене удаления: ' + error.message);
+    } else {
+      toast.success(`Удаление заведения "${establishmentName}" отменено!`);
+      await refreshEstablishments();
+    }
+    setLocalLoading(false);
+  };
+
   if (sessionLoading || localLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
@@ -268,8 +305,8 @@ const SelectEstablishment: React.FC = () => {
                     <SelectValue placeholder="Выберите заведение" />
                   </SelectTrigger>
                   <SelectContent>
-                    {allEstablishments && allEstablishments.length > 0 ? (
-                      allEstablishments.map((est) => (
+                    {activeEstablishments && activeEstablishments.length > 0 ? (
+                      activeEstablishments.map((est) => (
                         <SelectItem key={est.id} value={est.id}>
                           {est.name}
                         </SelectItem>
@@ -331,7 +368,7 @@ const SelectEstablishment: React.FC = () => {
             </>
           )}
 
-          {isAdmin(profile?.role) && allEstablishments && allEstablishments.length > 0 && (
+          {isAdmin(profile?.role) && activeEstablishments && activeEstablishments.length > 0 && (
             <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
               <h3 className="text-xl font-bold text-center text-gray-900 dark:text-white">Управление заведениями (Админ)</h3>
               <div className="overflow-x-auto">
@@ -344,24 +381,18 @@ const SelectEstablishment: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {allEstablishments.map((est) => (
+                    {activeEstablishments.map((est) => (
                       <TableRow key={est.id}>
                         <TableCell className="font-medium text-gray-800 dark:text-gray-200">{est.name}</TableCell>
                         <TableCell className="text-gray-800 dark:text-gray-200">
-                          {est.deletion_scheduled_at ? (
-                            <span className="flex items-center text-orange-500">
-                              <Clock className="h-4 w-4 mr-1" /> Удаление: {format(new Date(est.deletion_scheduled_at), 'PPP', { locale: ru })}
-                            </span>
-                          ) : (
-                            <span className="text-green-500">Активно</span>
-                          )}
+                          <span className="text-green-500">Активно</span>
                         </TableCell>
                         <TableCell className="text-right flex flex-col sm:flex-row justify-end gap-2">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleEditClick(est)}
-                            disabled={localLoading || !!est.deletion_scheduled_at}
+                            disabled={localLoading}
                           >
                             <Pencil className="h-4 w-4 mr-2" /> Редактировать
                           </Button>
@@ -370,7 +401,7 @@ const SelectEstablishment: React.FC = () => {
                               <Button
                                 variant="destructive"
                                 size="sm"
-                                disabled={localLoading || !!est.deletion_scheduled_at}
+                                disabled={localLoading}
                               >
                                 <Trash2 className="h-4 w-4 mr-2" /> Удалить
                               </Button>
@@ -388,31 +419,84 @@ const SelectEstablishment: React.FC = () => {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
-                          {!est.deletion_scheduled_at && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  disabled={localLoading}
-                                >
-                                  <Clock className="h-4 w-4 mr-2" /> Запланировать сброс
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Запланировать сброс данных?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Данные заведения "{est.name}" (заявки, списания, товары) будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать</AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          )}
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={localLoading}
+                              >
+                                <Clock className="h-4 w-4 mr-2" /> Запланировать сброс
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Запланировать сброс данных?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Данные заведения "{est.name}" (заявки, списания, товары) будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          {isAdmin(profile?.role) && scheduledForDeletionEstablishments && scheduledForDeletionEstablishments.length > 0 && (
+            <div className="pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4">
+              <h3 className="text-xl font-bold text-center text-gray-900 dark:text-white">Запланированные удаления</h3>
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-gray-900 dark:text-white">Название заведения</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white">Дата удаления</TableHead>
+                      <TableHead className="text-right text-gray-900 dark:text-white">Действия</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {scheduledForDeletionEstablishments.map((est) => (
+                      <TableRow key={est.id}>
+                        <TableCell className="font-medium text-gray-800 dark:text-gray-200">{est.name}</TableCell>
+                        <TableCell className="text-gray-800 dark:text-gray-200">
+                          <span className="flex items-center text-orange-500">
+                            <Clock className="h-4 w-4 mr-1" /> {est.deletion_scheduled_at ? format(new Date(est.deletion_scheduled_at), 'PPP', { locale: ru }) : 'N/A'}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={localLoading}
+                                className="text-green-600 border-green-600 hover:bg-green-50 dark:text-green-400 dark:border-green-400 dark:hover:bg-green-900"
+                              >
+                                <XCircle className="h-4 w-4 mr-2" /> Отменить удаление
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Отменить запланированное удаление?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Вы уверены, что хотите отменить удаление заведения "{est.name}"? Оно снова станет активным.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Нет</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleCancelDeletion(est.id, est.name)}>Да, отменить</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </TableCell>
                       </TableRow>
                     ))}
