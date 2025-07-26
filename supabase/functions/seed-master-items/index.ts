@@ -121,7 +121,7 @@ const defaultBarItems = [
   { item_name: 'Ликер', unit: 'л', category: 'Алкоголь' },
 
   // Кофе и чай
-  { item_name: 'Кофе зёрновой', unit: 'кг', category: 'Кофе и чай' },
+  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Кофе и чай' }, // Стандартизировано
   { item_name: 'Кофе молотый', unit: 'кг', category: 'Кофе и чай' },
   { item_name: 'Кофе растворимый', unit: 'кг', category: 'Кофе и чай' },
   { item_name: 'Чай чёрный', unit: 'пакет', category: 'Кофе и чай' },
@@ -137,6 +137,7 @@ const defaultBarItems = [
   { item_name: 'Растительное молоко (овсяное)', unit: 'л', category: 'Молочные продукты' },
   { item_name: 'Растительное молоко (миндальное)', unit: 'л', category: 'Молочные продукты' },
   { item_name: 'Растительное молоко (кокосовое)', unit: 'л', category: 'Молочные продукты' },
+  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочные продукты' }, // Перенесено из "Прочее"
 
   // Сиропы и топпинги
   { item_name: 'Сироп ванильный', unit: 'л', category: 'Сиропы и топпинги' },
@@ -161,6 +162,7 @@ const defaultBarItems = [
   { item_name: 'Coca-Cola', unit: 'л', category: 'Соки и напитки' },
   { item_name: 'Fanta', unit: 'л', category: 'Соки и напитки' },
   { item_name: 'Sprite', unit: 'л', category: 'Соки и напитки' },
+  { item_name: 'Чай (различные виды)', unit: 'пакет', category: 'Кофе и чай' }, // Стандартизировано и перенесено
 
   // Фрукты и добавки
   { item_name: 'Лимон', unit: 'шт', category: 'Фрукты и добавки' },
@@ -181,18 +183,14 @@ const defaultBarItems = [
   { item_name: 'Лёд кубиками', unit: 'кг', category: 'Фрукты и добавки' },
   { item_name: 'Лёд дроблёный', unit: 'кг', category: 'Фрукты и добавки' },
 
-  // Прочее (существующие)
-  { item_name: 'Лед', unit: 'кг', category: 'Прочее' }, 
-  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' }, 
-  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' }, 
-  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' }, 
-  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' }, 
+  // Расходники и инвентарь (перенесены из "Прочее" и добавлены новые)
   { item_name: 'Трубочки для коктейлей', unit: 'упак', category: 'Расходники' },
   { item_name: 'Салфетки барные', unit: 'упак', category: 'Расходники' },
   { item_name: 'Бокалы для вина', unit: 'шт', category: 'Посуда' },
   { item_name: 'Стаканы для коктейлей', unit: 'шт', category: 'Посуда' },
   { item_name: 'Шейкер', unit: 'шт', category: 'Инвентарь' },
   { item_name: 'Джиггер', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' }, // Оставлено в "Прочее"
 ];
 
 const defaultHouseholdItems = [
@@ -305,8 +303,8 @@ serve(async (req) => {
       const errorCode = error.code || 'N/A';
       const errorHint = error.hint || 'No hint provided.';
 
-      return new Response(JSON.stringify({ 
-        error: errorMessage, 
+      return new Response(JSON.stringify({
+        error: errorMessage,
         code: errorCode,
         details: errorDetails,
         hint: errorHint,
