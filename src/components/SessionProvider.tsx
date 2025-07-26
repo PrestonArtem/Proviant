@@ -75,13 +75,18 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           await supabase.auth.signOut();
           navigate('/blocked');
         } else {
+          // Если заведение не выбрано И текущий путь не /select-establishment, перенаправляем на /select-establishment
           if (!profileData.establishment_id && location.pathname !== '/select-establishment') {
             navigate('/select-establishment');
-          } else if (profileData.establishment_id) {
+          } 
+          // Если заведение выбрано:
+          else if (profileData.establishment_id) {
             setSelectedEstablishmentId(profileData.establishment_id);
-            if (location.pathname === '/login' || location.pathname === '/blocked' || location.pathname === '/select-establishment') {
+            // Если текущий путь /login или /blocked, перенаправляем на главную
+            if (location.pathname === '/login' || location.pathname === '/blocked') {
               navigate('/');
             }
+            // Если текущий путь /select-establishment, НЕ перенаправляем. Позволяем остаться.
           }
         }
       }
