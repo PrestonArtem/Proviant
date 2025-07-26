@@ -234,10 +234,9 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                 <Table className="min-w-full">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[120px]">Количество</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[180px]">Причина списания</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[50%]">Название товара</TableHead> {/* Увеличена ширина */}
+                      <TableHead className="text-gray-900 dark:text-white w-[20%]">Количество</TableHead> {/* Уменьшена ширина */}
+                      <TableHead className="text-gray-900 dark:text-white w-[30%]">Причина списания</TableHead> {/* Уменьшена ширина */}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -245,9 +244,10 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                       const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>
-                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
-                          <TableCell className="w-[120px]">
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
+                            {item.item_name} ({item.unit}) {/* Объединено название и ед. изм. */}
+                          </TableCell>
+                          <TableCell>
                             <Input
                               type="number"
                               step="0.01"
@@ -259,7 +259,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                               <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].quantity.message}</p>
                             )}
                           </TableCell>
-                          <TableCell className="w-[180px]">
+                          <TableCell>
                             <Select
                               onValueChange={(value) => setValue(`items.${originalIndex}.reason`, value)}
                               value={getValues(`items.${originalIndex}.reason`) || ''}

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Label } from '@/components/ui/label'; // Исправлено: => на from
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession, isAdmin } from '@/components/SessionProvider';
@@ -310,18 +310,18 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
           <Table className="min-w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-gray-900 dark:text-white">Название</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[180px]">Категория</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[80px] text-center">Действия</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[40%]">Название</TableHead> {/* Увеличена ширина */}
+                <TableHead className="text-gray-900 dark:text-white w-[40%]">Категория</TableHead> {/* Увеличена ширина */}
+                <TableHead className="text-gray-900 dark:text-white w-[20%] text-center">Действия</TableHead> {/* Уменьшена ширина */}
               </TableRow>
             </TableHeader>
             <TableBody>
               {masterItems.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                  <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
-                  <TableCell className="w-[180px]">
+                  <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
+                    {item.item_name} ({item.unit}) {/* Объединено название и ед. изм. */}
+                  </TableCell>
+                  <TableCell>
                     <Select
                       value={item.category === null ? 'no-category' : item.category}
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
@@ -337,7 +337,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell className="w-[80px] text-center">
+                  <TableCell className="text-center">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm" className="h-8 w-8 p-0">

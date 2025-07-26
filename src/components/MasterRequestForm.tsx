@@ -205,9 +205,8 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
                 <Table className="min-w-full">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-gray-900 dark:text-white">Наименование товара</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Ед. изм.</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white">Количество</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[70%]">Наименование товара</TableHead> {/* Увеличена ширина */}
+                      <TableHead className="text-gray-900 dark:text-white w-[30%]">Количество</TableHead> {/* Уменьшена ширина */}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -215,8 +214,9 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
                       const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>
-                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200">{item.unit}</TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">
+                            {item.item_name} ({item.unit}) {/* Объединено название и ед. изм. */}
+                          </TableCell>
                           <TableCell>
                             <Input
                               type="number"
