@@ -131,26 +131,42 @@ const SelectEstablishment: React.FC = () => {
       console.log('Заведение успешно создано:', data);
       try {
         const { data: seedData, error: seedError } = await supabase.functions.invoke('seed-master-items', {
-          body: { establishment_id: data.id, sections: selectedSections }, // Передаем выбранные разделы
+          body: { establishment_id: data.id, sections: selectedSections },
         });
   
         if (seedError) {
-          console.error('Ошибка при заполнении мастер-товаров (полный объект ошибки):', seedError);
-          // Попытка извлечь более детальное сообщение об ошибке из Edge Function
-          let errorMessage = 'Неизвестная ошибка при заполнении списка товаров.';
-          if (seedError.context && typeof seedError.context === 'object' && 'error' in seedError.context) {
-            try {
-              const parsedError = JSON.parse(seedError.context.error as string);
-              errorMessage = parsedError.error || errorMessage;
-              if (parsedError.details) errorMessage += ` Детали: ${parsedError.details}`;
-              if (parsedError.hint) errorMessage += ` Подсказка: ${parsedError.hint}`;
-            } catch (parseError) {
-              errorMessage = seedError.context.error as string; // Если не JSON, используем как есть
+          console.error('Raw seedError object from Edge Function invocation:', seedError); // Log the full error object
+          let displayMessage = 'Произошла ошибка при заполнении списка товаров.';
+          
+          // Check if seedError.context exists and is an object
+          if (seedError.context && typeof seedError.context === 'object') {
+            // The actual error details from the Edge Function are in seedError.context
+            const edgeFunctionError = seedError.context as {
+              status?: string;
+              message?: string;
+              code?: string;
+              details?: string;
+              hint?: string;
+              fullSupabaseError?: string;
+              fullError?: string; // For unexpected errors
+            };
+
+            if (edgeFunctionError.message) {
+              displayMessage = edgeFunctionError.message;
             }
-          } else if (seedError.message) {
-            errorMessage = seedError.message;
+            if (edgeFunctionError.details) {
+              displayMessage += ` Детали: ${edgeFunctionError.details}`;
+            }
+            if (edgeFunctionError.hint) {
+              displayMessage += ` Подсказка: ${edgeFunctionError.hint}`;
+            }
+            // Log the parsed details for debugging
+            console.error('Parsed Edge Function error details:', edgeFunctionError);
+          } else {
+            // Fallback if context is not as expected
+            displayMessage = seedError.message || 'Неизвестная ошибка Edge Function.';
           }
-          toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + errorMessage);
+          toast.error('Заведение создано, но произошла ошибка: ' + displayMessage);
         } else {
           console.log('Результат заполнения мастер-товаров:', seedData);
           toast.success('Заведение успешно создано и список товаров заполнен!');
@@ -161,8 +177,8 @@ const SelectEstablishment: React.FC = () => {
       }
       
       setNewEstablishmentName('');
-      setSelectedSections(['Кухня']); // Сброс к дефолту
-      await refreshEstablishments(); // Обновляем список заведений после создания
+      setSelectedSections(['Кухня']);
+      await refreshEstablishments();
       await handleSelectEstablishment(data.id);
     }
     setLocalLoading(false);

@@ -289,7 +289,7 @@ serve(async (req) => {
       });
     }
 
-    console.log('Attempting to upsert items:', JSON.stringify(itemsToInsert.slice(0, 5)));
+    console.log('Items to be upserted:', JSON.stringify(itemsToInsert.slice(0, 10))); // Log first 10 items for brevity
     console.log('Total items to upsert:', itemsToInsert.length);
 
     const { error } = await supabaseAdmin
@@ -297,21 +297,18 @@ serve(async (req) => {
       .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id, section' });
 
     if (error) {
-      console.error('Error seeding master items:', error);
-      const errorMessage = error.message || 'Unknown database error';
-      const errorDetails = error.details || 'No specific details provided by database.';
-      const errorCode = error.code || 'N/A';
-      const errorHint = error.hint || 'No hint provided.';
-
+      console.error('Supabase upsert error details (from Edge Function):', error);
+      // Ensure the response body is always a JSON object with clear keys
       return new Response(JSON.stringify({
-        error: errorMessage,
-        code: errorCode,
-        details: errorDetails,
-        hint: errorHint,
-        fullError: JSON.stringify(error)
+        status: 'error',
+        message: error.message || 'Unknown database error',
+        code: error.code || 'DB_ERROR',
+        details: error.details || 'No specific details provided by database.',
+        hint: error.hint || 'No hint provided.',
+        fullSupabaseError: JSON.stringify(error) // Stringify the full error object
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
+        status: 500, // Always return 500 for database errors
       });
     }
 
@@ -320,10 +317,17 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error: any) {
-    console.error('Unexpected error in seed-master-items:', error);
-    return new Response(JSON.stringify({ error: error.message || 'Unknown error', details: JSON.stringify(error) }), {
+    console.error('Unexpected error in seed-master-items Edge Function (catch block):', error);
+    // Ensure the response body is always a JSON object with clear keys
+    return new Response(JSON.stringify({
+      status: 'error',
+      message: error.message || 'Unknown error in Edge Function',
+      code: 'UNEXPECTED_ERROR',
+      details: error.stack || 'No stack trace available.',
+      fullError: JSON.stringify(error)
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
+      status: 500, // Always return 500 for unexpected errors
     });
   }
 });
