@@ -135,6 +135,16 @@ const defaultBarItems = [
   { item_name: 'Стаканы для коктейлей', unit: 'шт', category: 'Посуда' },
   { item_name: 'Шейкер', unit: 'шт', category: 'Инвентарь' },
   { item_name: 'Джиггер', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Мороженое', unit: 'кг', category: 'Десерты' },
+  { item_name: 'Топпинги', unit: 'л', category: 'Десерты' },
+  { item_name: 'Сиропы для кофе', unit: 'л', category: 'Напитки' },
+  { item_name: 'Какао-порошок', unit: 'кг', category: 'Напитки' },
+  { item_name: 'Сливки для кофе', unit: 'л', category: 'Молочная продукция' },
+  { item_name: 'Лимонад', unit: 'л', category: 'Напитки' },
+  { item_name: 'Энергетические напитки', unit: 'шт', category: 'Напитки' },
+  { item_name: 'Оливки', unit: 'банка', category: 'Закуски' },
+  { item_name: 'Чипсы', unit: 'пачка', category: 'Закуски' },
+  { item_name: 'Орешки', unit: 'пачка', category: 'Закуски' },
 ];
 
 const defaultHouseholdItems = [
@@ -191,7 +201,7 @@ serve(async (req) => {
       itemsToInsert = itemsToInsert.concat(defaultKitchenItems.map(item => ({
         ...item,
         establishment_id: establishment_id,
-        section: 'Кух',
+        section: 'Кухня', // Исправлено на полное название
       })));
     }
     if (sections.includes('Бар')) {
