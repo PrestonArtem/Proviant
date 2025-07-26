@@ -1,3 +1,5 @@
+"use client";
+
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -36,10 +38,10 @@ const Header = () => {
       headerVisibilityClass
     )}>
       <div className="flex items-center space-x-4">
-        {/* Кнопка для выпадающего меню */}
+        {/* Кнопка для выпадающего меню - теперь всегда видна */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="md:hidden"> {/* Показываем только на мобильных */}
+            <Button variant="outline" size="icon"> {/* Удален md:hidden */}
               <Menu className="h-5 w-5" />
               <span className="sr-only">Открыть меню навигации</span>
             </Button>
@@ -47,7 +49,7 @@ const Header = () => {
           <DropdownMenuContent 
             align="start" 
             className="w-48 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-lg rounded-md" 
-            forceMount // Добавлено для улучшения стабильности рендеринга
+            forceMount
           >
             <DropdownMenuItem asChild>
               <Link to="/">Кухня</Link>
@@ -73,30 +75,7 @@ const Header = () => {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Навигационные ссылки для десктопа */}
-        <nav className="hidden md:flex space-x-4 overflow-x-auto whitespace-nowrap no-scrollbar">
-          <Link to="/" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Кухня
-          </Link>
-          <Link to="/bar" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Бар
-          </Link>
-          <Link to="/household" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Хоз. товары
-          </Link>
-          <Link to="/profile" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Профиль
-          </Link>
-          <Link to="/participants" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Участники
-          </Link>
-          <Link to="/reports" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Отчеты
-          </Link>
-          <Link to="/select-establishment" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-            Заведения
-          </Link>
-        </nav>
+        {/* Навигационные ссылки для десктопа удалены, так как теперь используется единое меню */}
       </div>
       <div className="flex items-center space-x-4">
         <CurrentEstablishmentDisplay />
