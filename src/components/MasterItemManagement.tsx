@@ -306,22 +306,22 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       ) : masterItems.length === 0 ? (
         <p className="text-center text-gray-600 dark:text-gray-400">Нет товаров в списке.</p>
       ) : (
-        <div>
-          <Table className="min-w-full table-fixed">
+        <div className="overflow-x-auto">
+          <Table className="min-w-full">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-gray-900 dark:text-white">Название</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[80px]">Ед. изм.</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[140px]">Категория</TableHead>
-                <TableHead className="text-gray-900 dark:text-white w-[70px] text-center">Действия</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[180px]">Категория</TableHead>
+                <TableHead className="text-gray-900 dark:text-white w-[80px] text-center">Действия</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {masterItems.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="text-gray-800 dark:text-gray-200 font-medium truncate">{item.item_name}</TableCell>
-                  <TableCell className="text-gray-800 dark:text-gray-200 w-[80px]">{item.unit}</TableCell>
-                  <TableCell className="w-[140px]">
+                  <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
+                  <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
+                  <TableCell className="w-[180px]">
                     <Select
                       value={item.category === null ? 'no-category' : item.category}
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
@@ -337,7 +337,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell className="w-[70px] text-center">
+                  <TableCell className="w-[80px] text-center">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm" className="h-8 w-8 p-0">

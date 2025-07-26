@@ -230,14 +230,14 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
               {category}
             </AccordionTrigger>
             <AccordionContent className="pt-2">
-              <div>
-                <Table className="min-w-full table-fixed">
+              <div className="overflow-x-auto">
+                <Table className="min-w-full">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-gray-900 dark:text-white">Название товара</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[80px]">Ед. изм.</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[100px]">Количество</TableHead>
-                      <TableHead className="text-gray-900 dark:text-white w-[140px]">Причина списания</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[100px]">Ед. изм.</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[120px]">Количество</TableHead>
+                      <TableHead className="text-gray-900 dark:text-white w-[180px]">Причина списания</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -245,21 +245,21 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                       const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>
-                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium truncate">{item.item_name}</TableCell>
-                          <TableCell className="text-gray-800 dark:text-gray-200 w-[80px]">{item.unit}</TableCell>
-                          <TableCell className="w-[100px]">
+                          <TableCell className="text-gray-800 dark:text-gray-200 font-medium">{item.item_name}</TableCell>
+                          <TableCell className="text-gray-800 dark:text-gray-200 w-[100px]">{item.unit}</TableCell>
+                          <TableCell className="w-[120px]">
                             <Input
                               type="number"
                               step="0.01"
                               {...register(`items.${originalIndex}.quantity`)}
-                              className="w-full"
+                              className="w-24"
                               placeholder="0"
                             />
                             {errors.items?.[originalIndex]?.quantity && (
                               <p className="text-red-500 text-sm mt-1">{errors.items[originalIndex].quantity.message}</p>
                             )}
                           </TableCell>
-                          <TableCell className="w-[140px]">
+                          <TableCell className="w-[180px]">
                             <Select
                               onValueChange={(value) => setValue(`items.${originalIndex}.reason`, value)}
                               value={getValues(`items.${originalIndex}.reason`) || ''}

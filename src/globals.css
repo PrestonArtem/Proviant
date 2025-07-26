@@ -99,3 +99,53 @@
     @apply bg-background text-foreground;
   }
 }
+
+@font-face {
+  font-family: 'Reznovich';
+  src: url('/fonts/Reznovich.woff2') format('woff2'),
+       url('/fonts/Reznovich.woff') format('woff'),
+       url('/fonts/Reznovich.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@keyframes knife-spin-fade {
+  0% {
+    transform: rotate(0deg);
+    opacity: 1;
+    filter: drop-shadow(0 0 0px rgba(0, 0, 0, 0));
+  }
+  25% {
+    opacity: 0.8;
+    filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.2));
+  }
+  50% {
+    transform: rotate(180deg);
+    opacity: 0.6;
+    filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.4));
+  }
+  75% {
+    opacity: 0.8;
+    filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.2));
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 1;
+    filter: drop_shadow(0 0 0px rgba(0, 0, 0, 0));
+  }
+}
+
+.animate-knife-spin-fade {
+  animation: knife-spin-fade 2s linear infinite;
+}
+
+/* Custom CSS to hide scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
