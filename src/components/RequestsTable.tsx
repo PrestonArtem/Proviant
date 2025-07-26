@@ -29,6 +29,7 @@ interface Request {
   status: string;
   request_date: string;
   user_id: string;
+  section: string; // Добавляем section
   profiles: {
     first_name: string | null;
     last_name: string | null;
@@ -38,15 +39,17 @@ interface Request {
 interface RequestsTableProps {
   selectedDate: Date;
   refreshTrigger: number;
+  section: string; // Новый пропс для указания раздела
 }
 
-const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrigger }) => {
+const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrigger, section }) => {
   const { session, profile, selectedEstablishmentId } = useSession();
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchRequests = async () => {
+      console.log(`RequestsTable (${section}): Attempting to fetch requests for establishmentId: ${selectedEstablishmentId}, section: ${section}, date: ${format(selectedDate, 'yyyy-MM-dd')}`);
       if (!session?.user || !selectedEstablishmentId) {
         setLoading(false);
         return;
@@ -59,20 +62,22 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
         .select('*, profiles(first_name, last_name)')
         .eq('request_date', formattedDate)
         .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+        .eq('section', section) // Фильтруем по section
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Ошибка при загрузке заявок:', error);
+        console.error(`RequestsTable (${section}): Ошибка при загрузке заявок:`, error);
         toast.error('Ошибка при загрузке заявок: ' + error.message);
         setRequests([]);
       } else {
+        console.log(`RequestsTable (${section}): Successfully fetched requests:`, data);
         setRequests(data || []);
       }
       setLoading(false);
     };
 
     fetchRequests();
-  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
+  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
   const handleDeleteRequest = async (requestId: string, requestUserId: string) => {
     setLoading(true);
@@ -82,7 +87,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
       return;
     }
 
-    let query = supabase.from('requests').delete().eq('id', requestId).eq('establishment_id', selectedEstablishmentId);
+    let query = supabase.from('requests').delete().eq('id', requestId).eq('establishment_id', selectedEstablishmentId).eq('section', section);
 
     if (!isAdmin(profile?.role)) {
       query = query.eq('user_id', session?.user?.id);

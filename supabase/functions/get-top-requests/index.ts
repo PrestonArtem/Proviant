@@ -14,7 +14,14 @@ serve(async (req) => {
   }
 
   try {
-    const { period } = await req.json();
+    const { period, establishment_id, section } = await req.json();
+
+    if (!establishment_id || !section) {
+      return new Response(JSON.stringify({ error: 'establishment_id and section are required' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      });
+    }
 
     const supabaseClient = createClient(
       // @ts-ignore
@@ -49,6 +56,8 @@ serve(async (req) => {
 
     const { data, error } = await supabaseClient.rpc('get_aggregated_requests', {
       start_date_param: formattedStartDate,
+      establishment_id_param: establishment_id,
+      section_param: section,
     });
 
     if (error) {

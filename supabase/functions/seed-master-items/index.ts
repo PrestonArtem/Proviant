@@ -8,7 +8,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const defaultMasterItems = [
+const defaultKitchenItems = [
   { item_name: 'Мука пшеничная', unit: 'кг', category: 'Бакалея' },
   { item_name: 'Сахар-песок', unit: 'кг', category: 'Бакалея' },
   { item_name: 'Соль', unit: 'кг', category: 'Бакалея' },
@@ -107,25 +107,76 @@ const defaultMasterItems = [
   { item_name: 'Мёд', unit: 'кг', category: 'Сладкое / десерты' },
 ];
 
+const defaultBarItems = [
+  { item_name: 'Пиво светлое', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Пиво темное', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Вино красное', unit: 'бут', category: 'Алкоголь' },
+  { item_name: 'Вино белое', unit: 'бут', category: 'Алкоголь' },
+  { item_name: 'Водка', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Виски', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Ром', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Джин', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Текила', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Ликер', unit: 'л', category: 'Алкоголь' },
+  { item_name: 'Сиропы для коктейлей', unit: 'л', category: 'Напитки' },
+  { item_name: 'Соки', unit: 'л', category: 'Напитки' },
+  { item_name: 'Газированные напитки', unit: 'л', category: 'Напитки' },
+  { item_name: 'Лимоны', unit: 'шт', category: 'Фрукты/Овощи' },
+  { item_name: 'Лаймы', unit: 'шт', category: 'Фрукты/Овощи' },
+  { item_name: 'Мята', unit: 'пучок', category: 'Зелень' },
+  { item_name: 'Лед', unit: 'кг', category: 'Прочее' },
+  { item_name: 'Кофе зерновой', unit: 'кг', category: 'Напитки' },
+  { item_name: 'Чай', unit: 'пакет', category: 'Напитки' },
+  { item_name: 'Молоко для кофе', unit: 'л', category: 'Молочная продукция' },
+  { item_name: 'Сахар порционный', unit: 'шт', category: 'Прочее' },
+  { item_name: 'Трубочки для коктейлей', unit: 'упак', category: 'Расходники' },
+  { item_name: 'Салфетки барные', unit: 'упак', category: 'Расходники' },
+  { item_name: 'Бокалы для вина', unit: 'шт', category: 'Посуда' },
+  { item_name: 'Стаканы для коктейлей', unit: 'шт', category: 'Посуда' },
+  { item_name: 'Шейкер', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Джиггер', unit: 'шт', category: 'Инвентарь' },
+];
+
+const defaultHouseholdItems = [
+  { item_name: 'Моющее средство для посуды', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Губки для посуды', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Полотенца бумажные', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Мусорные пакеты', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Средство для мытья полов', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Салфетки для уборки', unit: 'шт', category: 'Расходники' },
+  { item_name: 'Перчатки резиновые', unit: 'пара', category: 'Расходники' },
+  { item_name: 'Мыло для рук', unit: 'л', category: 'Гигиена' },
+  { item_name: 'Туалетная бумага', unit: 'рулон', category: 'Гигиена' },
+  { item_name: 'Освежитель воздуха', unit: 'шт', category: 'Прочее' },
+  { item_name: 'Лампочки', unit: 'шт', category: 'Электрика' },
+  { item_name: 'Батарейки', unit: 'шт', category: 'Электрика' },
+  { item_name: 'Мешки для мусора', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Чистящее средство для стекол', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Дезинфицирующее средство', unit: 'л', category: 'Чистящие средства' },
+  { item_name: 'Веник', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Совок', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Швабра', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Ведро', unit: 'шт', category: 'Инвентарь' },
+  { item_name: 'Пакеты для продуктов', unit: 'упак', category: 'Расходники' },
+  { item_name: 'Фольга', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Пищевая пленка', unit: 'рулон', category: 'Расходники' },
+  { item_name: 'Бумага для выпечки', unit: 'рулон', category: 'Расходники' },
+];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { establishment_id } = await req.json();
+    const { establishment_id, sections } = await req.json();
 
-    if (!establishment_id) {
-      return new Response(JSON.stringify({ error: 'establishment_id is required' }), {
+    if (!establishment_id || !sections || !Array.isArray(sections) || sections.length === 0) {
+      return new Response(JSON.stringify({ error: 'establishment_id and sections array are required' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
       });
     }
-
-    // Добавляем логирование переменных окружения
-    console.log('SUPABASE_URL:', Deno.env.get('SUPABASE_URL'));
-    console.log('SUPABASE_SERVICE_ROLE_KEY (first 5 chars):', (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').substring(0, 5));
-
 
     const supabaseAdmin = createClient(
       // @ts-ignore
@@ -134,18 +185,43 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const itemsToInsert = defaultMasterItems.map(item => ({
-      ...item,
-      establishment_id: establishment_id,
-    }));
+    let itemsToInsert: any[] = [];
+
+    if (sections.includes('Кухня')) {
+      itemsToInsert = itemsToInsert.concat(defaultKitchenItems.map(item => ({
+        ...item,
+        establishment_id: establishment_id,
+        section: 'Кух',
+      })));
+    }
+    if (sections.includes('Бар')) {
+      itemsToInsert = itemsToInsert.concat(defaultBarItems.map(item => ({
+        ...item,
+        establishment_id: establishment_id,
+        section: 'Бар',
+      })));
+    }
+    if (sections.includes('Хоз. товары')) {
+      itemsToInsert = itemsToInsert.concat(defaultHouseholdItems.map(item => ({
+        ...item,
+        establishment_id: establishment_id,
+        section: 'Хоз. товары',
+      })));
+    }
+
+    if (itemsToInsert.length === 0) {
+      return new Response(JSON.stringify({ message: 'No items to insert for selected sections.' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      });
+    }
 
     console.log('Attempting to upsert items:', JSON.stringify(itemsToInsert.slice(0, 5)));
     console.log('Total items to upsert:', itemsToInsert.length);
 
-    // Используем upsert вместо insert
     const { error } = await supabaseAdmin
       .from('master_items')
-      .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id' }); // Указываем поля для конфликта
+      .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id, section' }); // Указываем все поля для конфликта
 
     if (error) {
       console.error('Error seeding master items:', error);

@@ -34,6 +34,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { format, addDays } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { Checkbox } from '@/components/ui/checkbox'; // Импортируем Checkbox
 
 interface Establishment {
   id: string;
@@ -51,7 +52,7 @@ const SelectEstablishment: React.FC = () => {
   const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, allEstablishmentsIncludingScheduled, loading: sessionLoading, refreshEstablishments } = useSession();
   const navigate = useNavigate();
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
-  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [selectedSections, setSelectedSections] = useState<string[]>(['Кухня']); // Новое состояние для выбранных разделов
   const [localLoading, setLocalLoading] = useState(false);
   const [editingEstablishment, setEditingEstablishment] = useState<Establishment | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -59,6 +60,8 @@ const SelectEstablishment: React.FC = () => {
   const { register, handleSubmit, reset: resetEditForm, formState: { errors: editErrors } } = useForm<EditEstablishmentFormValues>({
     resolver: zodResolver(editEstablishmentSchema),
   });
+
+  const availableSections = ['Кухня', 'Бар', 'Хоз. товары']; // Доступные разделы
 
   // Разделяем заведения на активные и запланированные к удалению
   const { activeEstablishments, scheduledForDeletionEstablishments } = useMemo(() => {
@@ -109,6 +112,11 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Название заведения не может быть пустым.');
       return;
     }
+    if (selectedSections.length === 0) {
+      toast.error('Выберите хотя бы один раздел для нового заведения.');
+      return;
+    }
+
     setLocalLoading(true);
     const { data, error } = await supabase
       .from('establishments')
@@ -121,7 +129,7 @@ const SelectEstablishment: React.FC = () => {
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
       const { error: seedError } = await supabase.functions.invoke('seed-master-items', {
-        body: { establishment_id: data.id },
+        body: { establishment_id: data.id, sections: selectedSections }, // Передаем выбранные разделы
       });
 
       if (seedError) {
@@ -132,7 +140,7 @@ const SelectEstablishment: React.FC = () => {
       }
       
       setNewEstablishmentName('');
-      setIsCreatingNew(false);
+      setSelectedSections(['Кухня']); // Сброс к дефолту
       await refreshEstablishments(); // Обновляем список заведений после создания
       await handleSelectEstablishment(data.id);
     }
@@ -169,7 +177,6 @@ const SelectEstablishment: React.FC = () => {
     setLocalLoading(false);
   };
 
-  // Единая функция для планирования удаления (используется для кнопки "Удалить")
   const handleScheduleDeletion = async (establishmentId: string, establishmentName: string) => {
     if (!profile || !isAdmin(profile.role)) {
       toast.error('Недостаточно прав для планирования сброса данных.');
@@ -188,7 +195,6 @@ const SelectEstablishment: React.FC = () => {
     } else {
       toast.success(`Удаление "${establishmentName}" запланировано на ${format(deletionDate, 'PPP', { locale: ru })}. Заведение будет скрыто.`);
       await refreshEstablishments();
-      // Если текущее выбранное заведение было запланировано к удалению, перенаправляем пользователя
       if (selectedEstablishmentId === establishmentId) {
         setSelectedEstablishmentId(null);
         navigate('/select-establishment');
@@ -218,6 +224,12 @@ const SelectEstablishment: React.FC = () => {
     setLocalLoading(false);
   };
 
+  const handleSectionCheckboxChange = (section: string, checked: boolean) => {
+    setSelectedSections(prev =>
+      checked ? [...prev, section] : prev.filter(s => s !== section)
+    );
+  };
+
   if (sessionLoading || localLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
@@ -240,7 +252,7 @@ const SelectEstablishment: React.FC = () => {
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
               <PlusCircle className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" /> Создать новое заведение
             </h3>
-            <div className="space-y-2">
+            <div className="space-y-2 mb-4">
               <Label htmlFor="new-establishment-name">Название нового заведения</Label>
               <Input
                 id="new-establishment-name"
@@ -250,9 +262,24 @@ const SelectEstablishment: React.FC = () => {
                 placeholder="Введите название заведения"
               />
             </div>
+            <div className="space-y-2 mb-4">
+              <Label className="block text-gray-900 dark:text-white mb-2">Выберите разделы для заполнения:</Label>
+              <div className="flex flex-wrap gap-4">
+                {availableSections.map(section => (
+                  <div key={section} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`section-${section}`}
+                      checked={selectedSections.includes(section)}
+                      onCheckedChange={(checked) => handleSectionCheckboxChange(section, checked as boolean)}
+                    />
+                    <Label htmlFor={`section-${section}`}>{section}</Label>
+                  </div>
+                ))}
+              </div>
+            </div>
             <Button
               onClick={handleCreateEstablishment}
-              disabled={!newEstablishmentName.trim() || localLoading}
+              disabled={!newEstablishmentName.trim() || selectedSections.length === 0 || localLoading}
               className="w-full mt-4"
             >
               Создать и войти

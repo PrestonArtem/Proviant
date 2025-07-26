@@ -29,6 +29,7 @@ interface WriteOff {
   reason: string;
   write_off_date: string;
   user_id: string;
+  section: string; // Добавляем section
   profiles: {
     first_name: string | null;
     last_name: string | null;
@@ -38,15 +39,17 @@ interface WriteOff {
 interface WriteOffsTableProps {
   selectedDate: Date;
   refreshTrigger: number;
+  section: string; // Новый пропс для указания раздела
 }
 
-const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTrigger }) => {
+const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTrigger, section }) => {
   const { session, profile, selectedEstablishmentId } = useSession();
   const [writeOffs, setWriteOffs] = useState<WriteOff[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchWriteOffs = async () => {
+      console.log(`WriteOffsTable (${section}): Attempting to fetch write-offs for establishmentId: ${selectedEstablishmentId}, section: ${section}, date: ${format(selectedDate, 'yyyy-MM-dd')}`);
       if (!session?.user || !selectedEstablishmentId) {
         setLoading(false);
         return;
@@ -59,20 +62,22 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
         .select('*, profiles(first_name, last_name)')
         .eq('write_off_date', formattedDate)
         .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+        .eq('section', section) // Фильтруем по section
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Ошибка при загрузке списаний:', error);
+        console.error(`WriteOffsTable (${section}): Ошибка при загрузке списаний:`, error);
         toast.error('Ошибка при загрузке списаний: ' + error.message);
         setWriteOffs([]);
       } else {
+        console.log(`WriteOffsTable (${section}): Successfully fetched write-offs:`, data);
         setWriteOffs(data || []);
       }
       setLoading(false);
     };
 
     fetchWriteOffs();
-  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
+  }, [session, selectedDate, refreshTrigger, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
   const handleDeleteWriteOff = async (writeOffId: string, writeOffUserId: string) => {
     setLoading(true);
@@ -82,7 +87,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
       return;
     }
 
-    let query = supabase.from('write_offs').delete().eq('id', writeOffId).eq('establishment_id', selectedEstablishmentId);
+    let query = supabase.from('write_offs').delete().eq('id', writeOffId).eq('establishment_id', selectedEstablishmentId).eq('section', section);
 
     if (!isAdmin(profile?.role)) {
       query = query.eq('user_id', session?.user?.id);

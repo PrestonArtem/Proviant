@@ -61,16 +61,16 @@ const Kitchen = () => {
                   )}
                 </TabsList>
                 <TabsContent value="requests" className="mt-4 space-y-6">
-                  <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                  <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
+                  <MasterRequestForm selectedDate={selectedDate} onSuccess={handleFormSuccess} section="Кухня" />
+                  <RequestsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} section="Кухня" />
                 </TabsContent>
                 <TabsContent value="write_offs" className="mt-4 space-y-6">
-                  <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} />
-                  <WriteOffsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} />
+                  <MasterWriteOffForm selectedDate={selectedDate} onSuccess={handleFormSuccess} section="Кухня" />
+                  <WriteOffsTable selectedDate={selectedDate} refreshTrigger={refreshTrigger} section="Кухня" />
                 </TabsContent>
                 {isAdmin(profile?.role) && (
                   <TabsContent value="manage_items" className="mt-4 space-y-6">
-                    <MasterItemManagement onItemChange={handleFormSuccess} />
+                    <MasterItemManagement onItemChange={handleFormSuccess} section="Кухня" />
                   </TabsContent>
                 )}
               </Tabs>

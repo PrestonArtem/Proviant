@@ -66,14 +66,16 @@ interface MasterItem {
   unit: string;
   category: string | null; // Добавляем категорию
   order_count: number; // Добавляем order_count
+  section: string; // Добавляем section
 }
 
 interface MasterWriteOffFormProps {
   selectedDate: Date;
   onSuccess: () => void;
+  section: string; // Новый пропс для указания раздела
 }
 
-const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, onSuccess }) => {
+const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, onSuccess, section }) => {
   const { session, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
@@ -89,23 +91,27 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
 
   useEffect(() => {
     const fetchMasterItems = async () => {
+      console.log(`MasterWriteOffForm (${section}): Attempting to fetch master items for establishmentId: ${selectedEstablishmentId} and section: ${section}`);
       if (!selectedEstablishmentId) {
+        console.log(`MasterWriteOffForm (${section}): No selectedEstablishmentId, skipping fetch.`);
         setLoadingItems(false);
         return;
       }
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .select('id, item_name, unit, category, order_count, section') // Выбираем order_count и section
         .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+        .eq('section', section) // Фильтруем по section
         .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
         .order('item_name', { ascending: true }); // Затем по имени
 
       if (error) {
-        console.error('Ошибка при загрузке мастер-товаров:', error);
+        console.error(`MasterWriteOffForm (${section}): Error fetching master items:`, error);
         toast.error('Ошибка при загрузке списка товаров: ' + error.message);
         setMasterItems([]);
       } else {
+        console.log(`MasterWriteOffForm (${section}): Successfully fetched master items:`, data);
         setMasterItems(data || []);
         // Инициализируем форму с пустыми значениями для количества и причины
         setValue('items', data.map(item => ({
@@ -120,7 +126,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
     };
 
     fetchMasterItems();
-  }, [setValue, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
+  }, [setValue, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
   // Фильтруем товары по поисковому запросу перед группировкой
   const filteredItems = useMemo(() => {
@@ -164,6 +170,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
         reason: item.reason,
         write_off_date: selectedDate.toISOString().split('T')[0],
         establishment_id: selectedEstablishmentId, // Добавляем establishment_id
+        section: section, // Добавляем section
       }));
 
     if (writeOffsToInsert.length === 0) {

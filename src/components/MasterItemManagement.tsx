@@ -37,13 +37,15 @@ interface MasterItem {
   item_name: string;
   unit: string;
   category: string | null;
+  section: string; // Добавляем section
 }
 
 interface MasterItemManagementProps {
   onItemChange: () => void;
+  section: string; // Новый пропс для указания раздела
 }
 
-const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChange }) => {
+const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChange, section }) => {
   const { session, profile, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,25 +64,26 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   });
 
   const fetchMasterItems = async () => {
-    console.log('MasterItemManagement: Attempting to fetch master items for establishmentId:', selectedEstablishmentId);
+    console.log(`MasterItemManagement (${section}): Attempting to fetch master items for establishmentId: ${selectedEstablishmentId} and section: ${section}`);
     if (!selectedEstablishmentId) {
-      console.log('MasterItemManagement: No selectedEstablishmentId, skipping fetch.');
+      console.log(`MasterItemManagement (${section}): No selectedEstablishmentId, skipping fetch.`);
       setLoading(false);
       return;
     }
     setLoading(true);
     const { data, error } = await supabase
       .from('master_items')
-      .select('id, item_name, unit, category')
+      .select('id, item_name, unit, category, section')
       .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+      .eq('section', section) // Фильтруем по section
       .order('item_name', { ascending: true });
 
     if (error) {
-      console.error('MasterItemManagement: Error fetching master items:', error);
+      console.error(`MasterItemManagement (${section}): Error fetching master items:`, error);
       toast.error('Ошибка при загрузке списка товаров: ' + error.message);
       setMasterItems([]);
     } else {
-      console.log('MasterItemManagement: Successfully fetched master items:', data);
+      console.log(`MasterItemManagement (${section}): Successfully fetched master items:`, data);
       setMasterItems(data || []);
     }
     setLoading(false);
@@ -88,7 +91,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
 
   useEffect(() => {
     fetchMasterItems();
-  }, [selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
+  }, [selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
   const uniqueCategories = useMemo(() => {
     const allCategories = Array.from(new Set(masterItems.map(item => item.category)));
@@ -125,19 +128,20 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     setSubmitting(true);
     const categoryToUse = showNewCategoryInput ? newCategoryInput : selectedCategory;
 
-    console.log('MasterItemManagement: Adding new item with data:', { ...data, category: categoryToUse, establishment_id: selectedEstablishmentId });
+    console.log(`MasterItemManagement (${section}): Adding new item with data:`, { ...data, category: categoryToUse, establishment_id: selectedEstablishmentId, section: section });
     const { error } = await supabase.from('master_items').insert({
       item_name: data.item_name,
       unit: data.unit,
       category: categoryToUse || null,
       establishment_id: selectedEstablishmentId, // Добавляем establishment_id
+      section: section, // Добавляем section
     });
 
     if (error) {
-      console.error('MasterItemManagement: Error adding item:', error);
+      console.error(`MasterItemManagement (${section}): Error adding item:`, error);
       toast.error('Ошибка при добавлении товара: ' + error.message);
     } else {
-      console.log('MasterItemManagement: Item added successfully.');
+      console.log(`MasterItemManagement (${section}): Item added successfully.`);
       toast.success('Товар успешно добавлен!');
       reset();
       setSelectedCategory('');
@@ -161,18 +165,19 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     }
 
     setLoading(true);
-    console.log('MasterItemManagement: Deleting item:', itemId, 'for establishment:', selectedEstablishmentId);
+    console.log(`MasterItemManagement (${section}): Deleting item:`, itemId, 'for establishment:', selectedEstablishmentId, 'and section:', section);
     const { error } = await supabase
       .from('master_items')
       .delete()
       .eq('id', itemId)
-      .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
+      .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+      .eq('section', section); // Фильтруем по section
 
     if (error) {
-      console.error('MasterItemManagement: Error deleting item:', error);
+      console.error(`MasterItemManagement (${section}): Error deleting item:`, error);
       toast.error('Ошибка при удалении товара: ' + error.message);
     } else {
-      console.log('MasterItemManagement: Item deleted successfully.');
+      console.log(`MasterItemManagement (${section}): Item deleted successfully.`);
       toast.success(`Товар "${itemName}" успешно удален!`);
       setMasterItems(prevItems => prevItems.filter(item => item.id !== itemId));
       onItemChange();
@@ -198,19 +203,20 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       )
     );
 
-    console.log('MasterItemManagement: Updating category for item:', itemId, 'to:', categoryToSave, 'for establishment:', selectedEstablishmentId);
+    console.log(`MasterItemManagement (${section}): Updating category for item:`, itemId, 'to:', categoryToSave, 'for establishment:', selectedEstablishmentId, 'and section:', section);
     const { error } = await supabase
       .from('master_items')
       .update({ category: categoryToSave })
       .eq('id', itemId)
-      .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
+      .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+      .eq('section', section); // Фильтруем по section
 
     if (error) {
-      console.error('MasterItemManagement: Error updating item category:', error);
+      console.error(`MasterItemManagement (${section}): Error updating item category:`, error);
       toast.error('Ошибка при обновлении категории товара: ' + error.message);
       fetchMasterItems();
     } else {
-      console.log('MasterItemManagement: Item category updated successfully.');
+      console.log(`MasterItemManagement (${section}): Item category updated successfully.`);
       toast.success('Категория товара успешно обновлена!');
       onItemChange();
     }

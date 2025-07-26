@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { BarChart2, ListOrdered, MinusCircle } from 'lucide-react'; // Импортируем новые иконки
+import { BarChart2, ListOrdered, MinusCircle } from 'lucide-react';
 
 interface ReportItem {
   item_name: string;
@@ -15,16 +15,17 @@ interface ReportItem {
 }
 
 const ReportsAnalytics: React.FC = () => {
-  const { session } = useSession();
+  const { session, selectedEstablishmentId } = useSession();
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'7_days' | '30_days' | '365_days'>('7_days');
+  const [section, setSection] = useState<string>('Кухня'); // Новый стейт для выбора раздела
   const [topRequests, setTopRequests] = useState<ReportItem[]>([]);
   const [topWriteOffs, setTopWriteOffs] = useState<ReportItem[]>([]);
   const [totalRequestEntries, setTotalRequestEntries] = useState(0);
   const [totalWriteOffEntries, setTotalWriteOffEntries] = useState(0);
 
   const fetchReports = async () => {
-    if (!session?.user) {
+    if (!session?.user || !selectedEstablishmentId) {
       setLoading(false);
       return;
     }
@@ -33,9 +34,9 @@ const ReportsAnalytics: React.FC = () => {
 
     try {
       // Fetch aggregated requests
-      console.log(`Fetching top requests for period: ${period}`);
+      console.log(`Fetching top requests for period: ${period}, establishment: ${selectedEstablishmentId}, section: ${section}`);
       const { data: requestsData, error: requestsError } = await supabase.functions.invoke('get-top-requests', {
-        body: { period },
+        body: { period, establishment_id: selectedEstablishmentId, section: section },
       });
 
       if (requestsError) {
@@ -48,9 +49,9 @@ const ReportsAnalytics: React.FC = () => {
       }
 
       // Fetch aggregated write-offs
-      console.log(`Fetching top write-offs for period: ${period}`);
+      console.log(`Fetching top write-offs for period: ${period}, establishment: ${selectedEstablishmentId}, section: ${section}`);
       const { data: writeOffsData, error: writeOffsError } = await supabase.functions.invoke('get-top-write-offs', {
-        body: { period },
+        body: { period, establishment_id: selectedEstablishmentId, section: section },
       });
 
       if (writeOffsError) {
@@ -81,11 +82,13 @@ const ReportsAnalytics: React.FC = () => {
       }
       const formattedStartDate = startDate.toISOString();
 
-      console.log(`Fetching total requests count from: ${formattedStartDate}`);
+      console.log(`Fetching total requests count from: ${formattedStartDate} for section: ${section}`);
       const { count: requestsCount, error: countRequestsError } = await supabase
         .from('requests')
         .select('*', { count: 'exact', head: true })
-        .gte('created_at', formattedStartDate);
+        .gte('created_at', formattedStartDate)
+        .eq('establishment_id', selectedEstablishmentId)
+        .eq('section', section);
 
       if (countRequestsError) {
         console.error('Error fetching requests count:', countRequestsError);
@@ -95,11 +98,13 @@ const ReportsAnalytics: React.FC = () => {
         setTotalRequestEntries(requestsCount || 0);
       }
 
-      console.log(`Fetching total write-offs count from: ${formattedStartDate}`);
+      console.log(`Fetching total write-offs count from: ${formattedStartDate} for section: ${section}`);
       const { count: writeOffsCount, error: countWriteOffsError } = await supabase
         .from('write_offs')
         .select('*', { count: 'exact', head: true })
-        .gte('created_at', formattedStartDate);
+        .gte('created_at', formattedStartDate)
+        .eq('establishment_id', selectedEstablishmentId)
+        .eq('section', section);
 
       if (countWriteOffsError) {
         console.error('Error fetching write-offs count:', countWriteOffsError);
@@ -119,7 +124,7 @@ const ReportsAnalytics: React.FC = () => {
 
   useEffect(() => {
     fetchReports();
-  }, [session, period]);
+  }, [session, period, selectedEstablishmentId, section]); // Добавлена зависимость от section
 
   if (loading) {
     return (
@@ -138,15 +143,25 @@ const ReportsAnalytics: React.FC = () => {
       <div className="w-full max-w-6xl mx-auto p-8 space-y-8 bg-white dark:bg-gray-800 rounded-lg shadow-md">
         <h2 className="text-3xl font-bold text-center text-gray-900 dark:text-white mb-6">Отчеты и аналитика</h2>
 
-        <div className="flex justify-end mb-6">
+        <div className="flex flex-col md:flex-row justify-end gap-4 mb-6">
           <Select value={period} onValueChange={(value: '7_days' | '30_days' | '365_days') => setPeriod(value)}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="Выберите период" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="7_days">Последние 7 дней</SelectItem>
               <SelectItem value="30_days">Последние 30 дней</SelectItem>
               <SelectItem value="365_days">Последний год</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={section} onValueChange={(value: string) => setSection(value)}>
+            <SelectTrigger className="w-full md:w-[180px]">
+              <SelectValue placeholder="Выберите раздел" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Кухня">Кухня</SelectItem>
+              <SelectItem value="Бар">Бар</SelectItem>
+              <SelectItem value="Хоз. товары">Хоз. товары</SelectItem>
             </SelectContent>
           </Select>
         </div>

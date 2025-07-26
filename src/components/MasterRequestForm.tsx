@@ -38,14 +38,16 @@ interface MasterItem {
   unit: string;
   category: string | null; // Добавляем категорию
   order_count: number; // Добавляем order_count
+  section: string; // Добавляем section
 }
 
 interface MasterRequestFormProps {
   selectedDate: Date;
   onSuccess: () => void;
+  section: string; // Новый пропс для указания раздела
 }
 
-const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onSuccess }) => {
+const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onSuccess, section }) => {
   const { session, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
@@ -61,26 +63,27 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
 
   useEffect(() => {
     const fetchMasterItems = async () => {
-      console.log('MasterRequestForm: Attempting to fetch master items for establishmentId:', selectedEstablishmentId);
+      console.log(`MasterRequestForm (${section}): Attempting to fetch master items for establishmentId: ${selectedEstablishmentId} and section: ${section}`);
       if (!selectedEstablishmentId) {
-        console.log('MasterRequestForm: No selectedEstablishmentId, skipping fetch.');
+        console.log(`MasterRequestForm (${section}): No selectedEstablishmentId, skipping fetch.`);
         setLoadingItems(false);
         return;
       }
       setLoadingItems(true);
       const { data, error } = await supabase
         .from('master_items')
-        .select('id, item_name, unit, category, order_count') // Выбираем order_count
+        .select('id, item_name, unit, category, order_count, section') // Выбираем order_count и section
         .eq('establishment_id', selectedEstablishmentId) // Фильтруем по establishment_id
+        .eq('section', section) // Фильтруем по section
         .order('order_count', { ascending: false }) // Сортируем по order_count убыванию
         .order('item_name', { ascending: true }); // Затем по имени
 
       if (error) {
-        console.error('MasterRequestForm: Error fetching master items:', error);
+        console.error(`MasterRequestForm (${section}): Error fetching master items:`, error);
         toast.error('Ошибка при загрузке списка товаров: ' + error.message);
         setMasterItems([]);
       } else {
-        console.log('MasterRequestForm: Successfully fetched master items:', data);
+        console.log(`MasterRequestForm (${section}): Successfully fetched master items:`, data);
         setMasterItems(data || []);
         // Инициализируем форму с пустыми значениями для количества
         setValue('items', data.map(item => ({
@@ -94,7 +97,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
     };
 
     fetchMasterItems();
-  }, [setValue, selectedEstablishmentId]); // Зависимость от selectedEstablishmentId
+  }, [setValue, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
   // Мемоизируем отфильтрованные товары
   const filteredItems = useMemo(() => {
@@ -136,7 +139,8 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
         quantity: Number(item.quantity),
         unit: item.unit,
         request_date: selectedDate.toISOString().split('T')[0],
-        establishment_id: selectedEstablishmentId, // Добавляем establishment_id
+        establishment_id: selectedEstablishmentId,
+        section: section, // Добавляем section
       }));
 
     if (requestsToInsert.length === 0) {
@@ -145,14 +149,14 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       return;
     }
 
-    console.log('MasterRequestForm: Inserting requests:', requestsToInsert);
+    console.log(`MasterRequestForm (${section}): Inserting requests:`, requestsToInsert);
     const { error } = await supabase.from('requests').insert(requestsToInsert);
 
     if (error) {
-      console.error('MasterRequestForm: Error adding requests:', error);
+      console.error(`MasterRequestForm (${section}): Error adding requests:`, error);
       toast.error('Ошибка при добавлении заявок: ' + error.message);
     } else {
-      console.log('MasterRequestForm: Requests added successfully.');
+      console.log(`MasterRequestForm (${section}): Requests added successfully.`);
       toast.success('Заявки успешно добавлены!');
       
       setValue('items', masterItems.map(item => ({

@@ -11,8 +11,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu } from 'lucide-react'; // Импортируем иконку меню
-import CurrentEstablishmentDisplay from './CurrentEstablishmentDisplay'; // Импортируем новый компонент
+import { Menu } from 'lucide-react';
+import CurrentEstablishmentDisplay from './CurrentEstablishmentDisplay';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -49,6 +49,12 @@ const Header = () => {
               <Link to="/">Кухня</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
+              <Link to="/bar">Бар</Link> {/* Новая ссылка */}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/household">Хоз. товары</Link> {/* Новая ссылка */}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
               <Link to="/profile">Профиль</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
@@ -68,6 +74,12 @@ const Header = () => {
           <Link to="/" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
             Кухня
           </Link>
+          <Link to="/bar" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
+            Бар
+          </Link>
+          <Link to="/household" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
+            Хоз. товары
+          </Link>
           <Link to="/profile" className="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
             Профиль
           </Link>
@@ -83,7 +95,7 @@ const Header = () => {
         </nav>
       </div>
       <div className="flex items-center space-x-4">
-        <CurrentEstablishmentDisplay /> {/* Добавляем отображение текущего заведения */}
+        <CurrentEstablishmentDisplay />
         <Button onClick={handleLogout} variant="outline" className="flex-shrink-0">
           Выйти
         </Button>
