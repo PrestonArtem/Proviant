@@ -127,10 +127,33 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
 
     setSubmitting(true);
     const categoryToUse = showNewCategoryInput ? newCategoryInput : selectedCategory;
+    const trimmedItemName = data.item_name.trim();
+
+    // Проверка на существование товара с таким же названием в этом заведении и разделе
+    const { data: existingItem, error: checkError } = await supabase
+      .from('master_items')
+      .select('id')
+      .eq('item_name', trimmedItemName)
+      .eq('establishment_id', selectedEstablishmentId)
+      .eq('section', section)
+      .single();
+
+    if (existingItem) {
+      toast.error(`Товар с названием "${trimmedItemName}" уже существует в этом разделе.`);
+      setSubmitting(false);
+      return;
+    }
+
+    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 означает "нет строк найдено"
+      console.error(`MasterItemManagement (${section}): Error checking for existing item:`, checkError);
+      toast.error('Ошибка при проверке наличия товара: ' + checkError.message);
+      setSubmitting(false);
+      return;
+    }
 
     console.log(`MasterItemManagement (${section}): Adding new item with data:`, { ...data, category: categoryToUse, establishment_id: selectedEstablishmentId, section: section });
     const { error } = await supabase.from('master_items').insert({
-      item_name: data.item_name,
+      item_name: trimmedItemName,
       unit: data.unit,
       category: categoryToUse || null,
       establishment_id: selectedEstablishmentId, // Добавляем establishment_id
@@ -303,7 +326,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
                       value={item.category === null ? 'no-category' : item.category}
                       onValueChange={(value) => handleUpdateItemCategory(item.id, value)}
                     >
-                      <SelectTrigger className="w-[180px]">
+                      <SelectTrigger className="w-full"> {/* Изменено с w-[180px] на w-full */}
                         <SelectValue placeholder="Выберите категорию" />
                       </SelectTrigger>
                       <SelectContent>

@@ -264,7 +264,7 @@ const MasterWriteOffForm: React.FC<MasterWriteOffFormProps> = ({ selectedDate, o
                               onValueChange={(value) => setValue(`items.${originalIndex}.reason`, value)}
                               value={getValues(`items.${originalIndex}.reason`) || ''}
                             >
-                              <SelectTrigger className="w-[180px]">
+                              <SelectTrigger className="w-full"> {/* Изменено с w-[180px] на w-full */}
                                 <SelectValue placeholder="Выберите причину" />
                               </SelectTrigger>
                               <SelectContent>
