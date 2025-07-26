@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { cn } from '@/lib/utils';
-import EstablishmentSwitcher from './EstablishmentSwitcher';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,7 +82,6 @@ const Header = () => {
         </nav>
       </div>
       <div className="flex items-center space-x-4">
-        <EstablishmentSwitcher />
         <Button onClick={handleLogout} variant="outline" className="flex-shrink-0">
           Выйти
         </Button>
