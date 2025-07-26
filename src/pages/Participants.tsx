@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession, isAdmin } from '@/components/SessionProvider';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input'; // Импортируем Input
 import { toast } from 'sonner';
-import { Ban, CheckCircle2, Mail, User, Clock } from 'lucide-react';
+import { Ban, CheckCircle2, Mail, User, Clock, Search } from 'lucide-react'; // Импортируем Search
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -26,6 +27,7 @@ const Participants: React.FC = () => {
   const { profile: currentUserProfile } = useSession();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState(''); // Новое состояние для поискового запроса
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -110,6 +112,19 @@ const Participants: React.FC = () => {
     }
   };
 
+  // Фильтрация пользователей по поисковому запросу
+  const filteredUsers = useMemo(() => {
+    if (!searchTerm) {
+      return users;
+    }
+    const lowerCaseSearchTerm = searchTerm.toLowerCase();
+    return users.filter(user =>
+      (user.first_name && user.first_name.toLowerCase().includes(lowerCaseSearchTerm)) ||
+      (user.last_name && user.last_name.toLowerCase().includes(lowerCaseSearchTerm)) ||
+      (user.email && user.email.toLowerCase().includes(lowerCaseSearchTerm))
+    );
+  }, [users, searchTerm]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">
@@ -118,7 +133,7 @@ const Participants: React.FC = () => {
     );
   }
 
-  const groupedUsers = users.reduce((acc, user) => {
+  const groupedUsers = filteredUsers.reduce((acc, user) => {
     const role = user.role || 'Без роли';
     if (!acc[role]) {
       acc[role] = [];
@@ -132,7 +147,20 @@ const Participants: React.FC = () => {
       <div className="w-full max-w-6xl mx-auto p-8 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-6">Участники</h2>
 
-        {users.length === 0 ? (
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 dark:text-gray-400" />
+          <Input
+            type="text"
+            placeholder="Поиск по имени, фамилии или email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 pr-4 py-2 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+
+        {filteredUsers.length === 0 && searchTerm !== '' ? (
+          <p className="text-center text-gray-600 dark:text-gray-400">По запросу "{searchTerm}" участников не найдено.</p>
+        ) : users.length === 0 ? (
           <p className="text-center text-gray-600 dark:text-gray-400">Нет зарегистрированных участников.</p>
         ) : (
           <div className="space-y-8">
