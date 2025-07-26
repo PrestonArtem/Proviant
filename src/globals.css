@@ -100,6 +100,16 @@
   }
 }
 
+@font-face {
+  font-family: 'Reznovich';
+  src: url('/fonts/Reznovich.woff2') format('woff2'),
+       url('/fonts/Reznovich.woff') format('woff'),
+       url('/fonts/Reznovich.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @keyframes knife-spin-fade {
   0% {
     transform: rotate(0deg);

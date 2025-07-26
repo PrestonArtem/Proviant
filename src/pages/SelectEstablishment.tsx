@@ -89,7 +89,18 @@ const SelectEstablishment: React.FC = () => {
       console.error('Error creating establishment:', error);
       toast.error('Ошибка при создании заведения: ' + error.message);
     } else {
-      toast.success('Заведение успешно создано!');
+      // Вызываем Edge Function для заполнения мастер-товаров
+      const { error: seedError } = await supabase.functions.invoke('seed-master-items', {
+        body: { establishment_id: data.id },
+      });
+
+      if (seedError) {
+        console.error('Error seeding master items:', seedError);
+        toast.error('Заведение создано, но произошла ошибка при заполнении списка товаров: ' + seedError.message);
+      } else {
+        toast.success('Заведение успешно создано и список товаров заполнен!');
+      }
+      
       setNewEstablishmentName('');
       setIsCreatingNew(false);
       await handleSelectEstablishment(data.id); // Автоматически выбираем созданное заведение

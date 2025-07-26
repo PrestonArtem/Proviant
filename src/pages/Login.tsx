@@ -77,6 +77,9 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
       <div className="w-full max-w-md p-8 space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <h1 className="text-4xl font-reznovich text-center text-gray-900 dark:text-white mb-4">
+          Провиант
+        </h1>
         <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white">
           {currentAuthView === 'sign_in' ? 'Вход' : currentAuthView === 'sign_up' ? 'Регистрация' : 'Восстановление пароля'}
         </h2>
