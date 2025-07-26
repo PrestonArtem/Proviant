@@ -62,7 +62,9 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
   });
 
   const fetchMasterItems = async () => {
+    console.log('MasterItemManagement: Attempting to fetch master items for establishmentId:', selectedEstablishmentId);
     if (!selectedEstablishmentId) {
+      console.log('MasterItemManagement: No selectedEstablishmentId, skipping fetch.');
       setLoading(false);
       return;
     }
@@ -74,10 +76,11 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       .order('item_name', { ascending: true });
 
     if (error) {
-      console.error('Ошибка при загрузке мастер-товаров:', error);
+      console.error('MasterItemManagement: Error fetching master items:', error);
       toast.error('Ошибка при загрузке списка товаров: ' + error.message);
       setMasterItems([]);
     } else {
+      console.log('MasterItemManagement: Successfully fetched master items:', data);
       setMasterItems(data || []);
     }
     setLoading(false);
@@ -122,6 +125,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     setSubmitting(true);
     const categoryToUse = showNewCategoryInput ? newCategoryInput : selectedCategory;
 
+    console.log('MasterItemManagement: Adding new item with data:', { ...data, category: categoryToUse, establishment_id: selectedEstablishmentId });
     const { error } = await supabase.from('master_items').insert({
       item_name: data.item_name,
       unit: data.unit,
@@ -130,9 +134,10 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     });
 
     if (error) {
-      console.error('Ошибка при добавлении товара:', error);
+      console.error('MasterItemManagement: Error adding item:', error);
       toast.error('Ошибка при добавлении товара: ' + error.message);
     } else {
+      console.log('MasterItemManagement: Item added successfully.');
       toast.success('Товар успешно добавлен!');
       reset();
       setSelectedCategory('');
@@ -151,10 +156,12 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
     }
     if (!selectedEstablishmentId) {
       toast.error('Заведение не выбрано. Невозможно удалить товар.');
+      setLoading(false);
       return;
     }
 
     setLoading(true);
+    console.log('MasterItemManagement: Deleting item:', itemId, 'for establishment:', selectedEstablishmentId);
     const { error } = await supabase
       .from('master_items')
       .delete()
@@ -162,9 +169,10 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
 
     if (error) {
-      console.error('Ошибка при удалении товара:', error);
+      console.error('MasterItemManagement: Error deleting item:', error);
       toast.error('Ошибка при удалении товара: ' + error.message);
     } else {
+      console.log('MasterItemManagement: Item deleted successfully.');
       toast.success(`Товар "${itemName}" успешно удален!`);
       setMasterItems(prevItems => prevItems.filter(item => item.id !== itemId));
       onItemChange();
@@ -190,6 +198,7 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       )
     );
 
+    console.log('MasterItemManagement: Updating category for item:', itemId, 'to:', categoryToSave, 'for establishment:', selectedEstablishmentId);
     const { error } = await supabase
       .from('master_items')
       .update({ category: categoryToSave })
@@ -197,10 +206,11 @@ const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChang
       .eq('establishment_id', selectedEstablishmentId); // Фильтруем по establishment_id
 
     if (error) {
-      console.error('Ошибка при обновлении категории товара:', error);
+      console.error('MasterItemManagement: Error updating item category:', error);
       toast.error('Ошибка при обновлении категории товара: ' + error.message);
       fetchMasterItems();
     } else {
+      console.log('MasterItemManagement: Item category updated successfully.');
       toast.success('Категория товара успешно обновлена!');
       onItemChange();
     }

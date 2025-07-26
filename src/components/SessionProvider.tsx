@@ -70,23 +70,25 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           navigate('/login');
         }
       } else {
+        console.log('SessionProvider: Fetched profile data:', profileData);
         setProfile(profileData);
         if (profileData.is_blocked) {
           await supabase.auth.signOut();
           navigate('/blocked');
         } else {
-          // Если заведение не выбрано И текущий путь не /select-establishment, перенаправляем на /select-establishment
           if (!profileData.establishment_id && location.pathname !== '/select-establishment') {
+            console.log('SessionProvider: No establishment_id in profile, redirecting to /select-establishment');
             navigate('/select-establishment');
           } 
-          // Если заведение выбрано:
           else if (profileData.establishment_id) {
+            console.log('SessionProvider: Profile has establishment_id:', profileData.establishment_id);
             setSelectedEstablishmentId(profileData.establishment_id);
-            // Если текущий путь /login или /blocked, перенаправляем на главную
             if (location.pathname === '/login' || location.pathname === '/blocked') {
+              console.log('SessionProvider: Redirecting from login/blocked to /');
               navigate('/');
             }
-            // Если текущий путь /select-establishment, НЕ перенаправляем. Позволяем остаться.
+          } else {
+            console.log('SessionProvider: Profile has no establishment_id, but on /select-establishment. Staying put.');
           }
         }
       }
@@ -101,18 +103,20 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toast.error('Ошибка при загрузке списка заведений: ' + establishmentsError.message);
         setAllEstablishments([]);
       } else {
+        console.log('SessionProvider: Fetched all establishments:', establishmentsData);
         setAllEstablishments(establishmentsData || []);
       }
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
-      console.log('Auth state change event:', _event, 'Session:', currentSession);
+      console.log('SessionProvider: Auth state change event:', _event, 'Session:', currentSession);
       setSession(currentSession);
       setLoading(false);
 
       if (currentSession) {
         await fetchProfileAndEstablishments(currentSession.user.id);
       } else {
+        console.log('SessionProvider: No current session. Clearing profile and establishments.');
         setProfile(null);
         setSelectedEstablishmentId(null);
         setAllEstablishments(null); // Очищаем список заведений при выходе
@@ -123,6 +127,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
+      console.log('SessionProvider: Initial session check:', initialSession);
       setSession(initialSession);
       setLoading(false);
       if (initialSession) {
@@ -136,18 +141,16 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const storedEstablishmentId = localStorage.getItem('selectedEstablishmentId');
     if (storedEstablishmentId) {
+      console.log('SessionProvider: Found stored establishment ID in localStorage:', storedEstablishmentId);
       setSelectedEstablishmentIdState(storedEstablishmentId);
     }
 
     return () => subscription.unsubscribe();
   }, [navigate, location.pathname]);
 
-  // Этот useEffect намеренно оставлен пустым, так как обновление в базе данных
-  // уже обрабатывается в handleSelectEstablishment на странице SelectEstablishment.tsx.
-  // Он также будет использоваться в EstablishmentSwitcher.tsx для обновления профиля.
   useEffect(() => {
-    // No-op
-  }, [profile, selectedEstablishmentId]);
+    console.log('SessionProvider: Current selectedEstablishmentId from context:', selectedEstablishmentId);
+  }, [selectedEstablishmentId]);
 
 
   if (loading) {
