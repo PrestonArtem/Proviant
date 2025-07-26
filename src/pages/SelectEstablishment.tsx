@@ -169,63 +169,7 @@ const SelectEstablishment: React.FC = () => {
     setLocalLoading(false);
   };
 
-  const handleDeleteEstablishment = async (establishmentId: string, establishmentName: string) => {
-    if (!profile || !isAdmin(profile.role)) {
-      toast.error('Недостаточно прав для удаления заведения.');
-      return;
-    }
-    setLocalLoading(true);
-    try {
-      // 1. Удаляем связанные заявки
-      const { error: requestsError } = await supabase
-        .from('requests')
-        .delete()
-        .eq('establishment_id', establishmentId);
-      if (requestsError) throw requestsError;
-
-      // 2. Удаляем связанные списания
-      const { error: writeOffsError } = await supabase
-        .from('write_offs')
-        .delete()
-        .eq('establishment_id', establishmentId);
-      if (writeOffsError) throw writeOffsError;
-
-      // 3. Удаляем связанные мастер-товары
-      const { error: masterItemsError } = await supabase
-        .from('master_items')
-        .delete()
-        .eq('establishment_id', establishmentId);
-      if (masterItemsError) throw masterItemsError;
-
-      // 4. Обновляем профили пользователей, у которых было это заведение
-      const { error: profilesError } = await supabase
-        .from('profiles')
-        .update({ establishment_id: null })
-        .eq('establishment_id', establishmentId);
-      if (profilesError) throw profilesError;
-
-      // 5. Удаляем само заведение
-      const { error: establishmentError } = await supabase
-        .from('establishments')
-        .delete()
-        .eq('id', establishmentId);
-      if (establishmentError) throw establishmentError;
-
-      toast.success(`Заведение "${establishmentName}" и все связанные данные успешно удалены!`);
-      await refreshEstablishments();
-      // Если текущее выбранное заведение было удалено, перенаправляем пользователя
-      if (selectedEstablishmentId === establishmentId) {
-        setSelectedEstablishmentId(null);
-        navigate('/select-establishment');
-      }
-    } catch (error: any) {
-      console.error('Ошибка при удалении заведения:', error);
-      toast.error('Ошибка при удалении заведения: ' + error.message);
-    } finally {
-      setLocalLoading(false);
-    }
-  };
-
+  // Единая функция для планирования удаления (используется для кнопки "Удалить")
   const handleScheduleDeletion = async (establishmentId: string, establishmentName: string) => {
     if (!profile || !isAdmin(profile.role)) {
       toast.error('Недостаточно прав для планирования сброса данных.');
@@ -242,7 +186,7 @@ const SelectEstablishment: React.FC = () => {
       console.error('Ошибка при планировании удаления:', error);
       toast.error('Ошибка при планировании сброса данных: ' + error.message);
     } else {
-      toast.success(`Сброс данных для "${establishmentName}" запланирован на ${format(deletionDate, 'PPP', { locale: ru })}. Заведение будет скрыто.`);
+      toast.success(`Удаление "${establishmentName}" запланировано на ${format(deletionDate, 'PPP', { locale: ru })}. Заведение будет скрыто.`);
       await refreshEstablishments();
       // Если текущее выбранное заведение было запланировано к удалению, перенаправляем пользователя
       if (selectedEstablishmentId === establishmentId) {
@@ -375,38 +319,14 @@ const SelectEstablishment: React.FC = () => {
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>Вы уверены, что хотите удалить заведение?</AlertDialogTitle>
+                                  <AlertDialogTitle>Запланировать удаление заведения?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Это действие нельзя отменить. Будут удалены все данные, связанные с заведением "{est.name}" (заявки, списания, товары).
+                                    Заведение "{est.name}" будет запланировано к удалению. Все данные будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleDeleteEstablishment(est.id, est.name)}>Удалить навсегда</AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  disabled={localLoading}
-                                  className="w-full"
-                                >
-                                  <Clock className="h-4 w-4 mr-2" /> Запланировать сброс
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Запланировать сброс данных?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Данные заведения "{est.name}" (заявки, списания, товары) будут удалены через 7 дней. В течение этого периода заведение будет скрыто для всех пользователей.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать</AlertDialogAction>
+                                  <AlertDialogAction onClick={() => handleScheduleDeletion(est.id, est.name)}>Запланировать удаление</AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
