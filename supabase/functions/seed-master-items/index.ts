@@ -134,14 +134,28 @@ serve(async (req) => {
       establishment_id: establishment_id,
     }));
 
-    console.log('Attempting to insert items:', JSON.stringify(itemsToInsert.slice(0, 5))); // Логируем первые 5 элементов
-    console.log('Total items to insert:', itemsToInsert.length);
+    console.log('Attempting to upsert items:', JSON.stringify(itemsToInsert.slice(0, 5)));
+    console.log('Total items to upsert:', itemsToInsert.length);
 
-    const { error } = await supabaseAdmin.from('master_items').insert(itemsToInsert);
+    // Используем upsert вместо insert
+    const { error } = await supabaseAdmin
+      .from('master_items')
+      .upsert(itemsToInsert, { onConflict: 'item_name, establishment_id' }); // Указываем поля для конфликта
 
     if (error) {
       console.error('Error seeding master items:', error);
-      return new Response(JSON.stringify({ error: error.message, details: JSON.stringify(error) }), { // Добавляем больше деталей об ошибке
+      const errorMessage = error.message || 'Unknown database error';
+      const errorDetails = error.details || 'No specific details provided by database.';
+      const errorCode = error.code || 'N/A';
+      const errorHint = error.hint || 'No hint provided.';
+
+      return new Response(JSON.stringify({ 
+        error: errorMessage, 
+        code: errorCode,
+        details: errorDetails,
+        hint: errorHint,
+        fullError: JSON.stringify(error)
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
@@ -151,7 +165,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
-  } catch (error: any) { // Ловим любые ошибки
+  } catch (error: any) {
     console.error('Unexpected error in seed-master-items:', error);
     return new Response(JSON.stringify({ error: error.message || 'Unknown error', details: JSON.stringify(error) }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
