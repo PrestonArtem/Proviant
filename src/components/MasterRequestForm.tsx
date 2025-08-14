@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/components/SessionProvider';
@@ -54,7 +53,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState(''); // Новое состояние для поискового запроса
 
-  const { register, handleSubmit, reset, formState: { errors }, setValue } = useForm<MasterRequestFormValues>({
+  const { register, handleSubmit, formState: { errors }, setValue } = useForm<MasterRequestFormValues>({
     resolver: zodResolver(masterRequestSchema),
     defaultValues: {
       items: [],
@@ -86,7 +85,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
         console.log(`MasterRequestForm (${section}): Successfully fetched master items:`, data);
         setMasterItems(data || []);
         // Инициализируем форму с пустыми значениями для количества
-        setValue('items', data.map(item => ({
+        setValue('items', (data || []).map((item: MasterItem) => ({
           master_item_id: item.id,
           item_name: item.item_name,
           unit: item.unit,
@@ -101,14 +100,14 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
 
   // Мемоизируем отфильтрованные товары
   const filteredItems = useMemo(() => {
-    return masterItems.filter(item =>
+    return masterItems.filter((item: MasterItem) =>
       item.item_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [masterItems, searchTerm]);
 
   // Мемоизируем сгруппированные товары
   const groupedItems = useMemo(() => {
-    return filteredItems.reduce((acc, item) => {
+    return filteredItems.reduce((acc: Record<string, MasterItem[]>, item: MasterItem) => {
       const category = item.category || 'Без категории';
       if (!acc[category]) {
         acc[category] = [];
@@ -159,7 +158,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
       console.log(`MasterRequestForm (${section}): Requests added successfully.`);
       toast.success('Заявки успешно добавлены!');
       
-      setValue('items', masterItems.map(item => ({
+      setValue('items', masterItems.map((item: MasterItem) => ({
         master_item_id: item.id,
         item_name: item.item_name,
         unit: item.unit,
@@ -210,8 +209,8 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {items.map((item) => {
-                      const originalIndex = masterItems.findIndex(mi => mi.id === item.id);
+                    {(items as MasterItem[]).map((item: MasterItem) => {
+                      const originalIndex = masterItems.findIndex((mi: MasterItem) => mi.id === item.id);
                       return (
                         <TableRow key={item.id}>
                           <TableCell className="text-gray-800 dark:text-gray-200 font-medium">

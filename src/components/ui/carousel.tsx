@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
@@ -12,11 +10,10 @@ import { Button } from "@/components/ui/button";
 type CarouselContextProps = {
   carouselRef: UseEmblaCarouselType[0];
   api: UseEmblaCarouselType[1];
-  scrollPrev: () => void;
   scrollNext: () => void;
+  scrollPrev: () => void;
   canScrollPrev: boolean;
   canScrollNext: boolean;
-  orientation?: "horizontal" | "vertical"; // Добавлено orientation
 } & React.ComponentPropsWithoutRef<"div">;
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
@@ -32,7 +29,7 @@ function useCarousel() {
 }
 
 type CarouselProps = {
-  opts?: Parameters<typeof useEmblaCarousel>[0];
+  opts?: React.ComponentProps<typeof useEmblaCarousel>[0];
   orientation?: "horizontal" | "vertical";
   setApi?: (api: UseEmblaCarouselType[1]) => void;
 } & React.ComponentPropsWithoutRef<"div">;
@@ -60,6 +57,9 @@ const Carousel = React.forwardRef<
     const [canScrollNext, setCanScrollNext] = React.useState(false);
 
     const onSelect = React.useCallback((api: UseEmblaCarouselType[1]) => {
+      if (!api) {
+        return;
+      }
       setCanScrollPrev(api.canScrollPrev());
       setCanScrollNext(api.canScrollNext());
     }, []);
@@ -90,10 +90,10 @@ const Carousel = React.forwardRef<
         return;
       }
 
-      setApi?.(api);
       onSelect(api);
       api.on("reInit", onSelect);
       api.on("select", onSelect);
+      setApi?.(api);
     }, [api, onSelect, setApi]);
 
     return (
@@ -101,8 +101,8 @@ const Carousel = React.forwardRef<
         value={{
           carouselRef,
           api: api,
-          scrollPrev,
           scrollNext,
+          scrollPrev,
           canScrollPrev,
           canScrollNext,
           orientation,
@@ -127,23 +127,18 @@ Carousel.displayName = "Carousel";
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-  const { carouselRef, orientation } = useCarousel();
-
-  return (
-    <div ref={carouselRef} className="overflow-hidden">
-      <div
-        ref={ref}
-        className={cn(
-          "flex",
-          orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col",
-          className,
-        )}
-        {...props}
-      />
-    </div>
-  );
-});
+>(({ className, ...props }, ref) => (
+  <div ref={ref} className="overflow-hidden">
+    <div
+      className={cn(
+        "flex",
+        "embla__container",
+        className,
+      )}
+      {...props}
+    />
+  </div>
+));
 CarouselContent.displayName = "CarouselContent";
 
 const CarouselItem = React.forwardRef<
@@ -159,7 +154,7 @@ const CarouselItem = React.forwardRef<
       aria-roledescription="slide"
       className={cn(
         "min-w-0 shrink-0 grow-0 basis-full",
-        orientation === "horizontal" ? "pl-4" : "pt-4",
+        orientation === "horizontal" ? "embla__slide--horizontal" : "embla__slide--vertical",
         className,
       )}
       {...props}
@@ -186,8 +181,8 @@ const CarouselPrevious = React.forwardRef<
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
         className,
       )}
-      disabled={!canScrollPrev}
       onClick={scrollPrev}
+      disabled={!canScrollPrev}
       {...props}
     >
       <ArrowLeft className="h-4 w-4" />
@@ -215,8 +210,8 @@ const CarouselNext = React.forwardRef<
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
         className,
       )}
-      disabled={!canScrollNext}
       onClick={scrollNext}
+      disabled={!canScrollNext}
       {...props}
     >
       <ArrowRight className="h-4 w-4" />
