@@ -68,7 +68,7 @@ const FormItemContext = React.createContext<FormItemContextValue | undefined>(
 );
 
 const FormItem = React.forwardRef<
-  HTMLDivSlement,
+  HTMLDivElement, // Исправлено: HTMLDivSlement на HTMLDivElement
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
   const id = React.useId();
