@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -54,7 +54,7 @@ const MasterRequestForm: React.FC<MasterRequestFormProps> = ({ selectedDate, onS
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState(''); // Новое состояние для поискового запроса
 
-  const { register, handleSubmit, reset, formState: { errors }, setValue, getValues } = useForm<MasterRequestFormValues>({
+  const { register, handleSubmit, reset, formState: { errors }, setValue } = useForm<MasterRequestFormValues>({
     resolver: zodResolver(masterRequestSchema),
     defaultValues: {
       items: [],

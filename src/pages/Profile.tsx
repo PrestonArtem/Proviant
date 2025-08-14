@@ -3,21 +3,12 @@ import { useSession } from '@/components/SessionProvider';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label'; // Исправлено: => на from
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { MadeWithDyad } from '@/components/made-with-dyad';
 import { useTheme } from 'next-themes';
 import { Switch } from '@/components/ui/switch';
 import LoadingSpinner from '@/components/LoadingSpinner';
-
-interface Profile {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  role: string;
-  is_blocked: boolean;
-  last_online_at: string | null;
-}
 
 const ProfilePage = () => {
   const { session, profile: sessionProfile } = useSession();

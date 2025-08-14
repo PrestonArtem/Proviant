@@ -79,7 +79,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
     fetchWriteOffs();
   }, [session, selectedDate, refreshTrigger, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
-  const handleDeleteWriteOff = async (writeOffId: string, writeOffUserId: string) => {
+  const handleDeleteWriteOff = async (writeOffId: string) => {
     setLoading(true);
     if (!selectedEstablishmentId) {
       toast.error('Заведение не выбрано. Невозможно удалить списание.');
@@ -189,7 +189,7 @@ const WriteOffsTable: React.FC<WriteOffsTableProps> = ({ selectedDate, refreshTr
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Отмена</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteWriteOff(writeOff.id, writeOff.user_id)}>Удалить</AlertDialogAction>
+                        <AlertDialogAction onClick={() => handleDeleteWriteOff(writeOff.id)}>Удалить</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>

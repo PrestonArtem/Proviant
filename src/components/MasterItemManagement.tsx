@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label'; // Исправлено: => на from
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession, isAdmin } from '@/components/SessionProvider';
@@ -46,7 +46,7 @@ interface MasterItemManagementProps {
 }
 
 const MasterItemManagement: React.FC<MasterItemManagementProps> = ({ onItemChange, section }) => {
-  const { session, profile, selectedEstablishmentId } = useSession();
+  const { profile, selectedEstablishmentId } = useSession();
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);

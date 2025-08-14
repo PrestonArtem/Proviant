@@ -79,7 +79,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
     fetchRequests();
   }, [session, selectedDate, refreshTrigger, selectedEstablishmentId, section]); // Зависимость от selectedEstablishmentId и section
 
-  const handleDeleteRequest = async (requestId: string, requestUserId: string) => {
+  const handleDeleteRequest = async (requestId: string) => {
     setLoading(true);
     if (!selectedEstablishmentId) {
       toast.error('Заведение не выбрано. Невозможно удалить заявку.');
@@ -185,7 +185,7 @@ const RequestsTable: React.FC<RequestsTableProps> = ({ selectedDate, refreshTrig
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Отмена</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteRequest(request.id, request.user_id)}>Удалить</AlertDialogAction>
+                        <AlertDialogAction onClick={() => handleDeleteRequest(request.id)}>Удалить</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>

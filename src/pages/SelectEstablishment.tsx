@@ -16,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -49,7 +48,7 @@ const editEstablishmentSchema = z.object({
 type EditEstablishmentFormValues = z.infer<typeof editEstablishmentSchema>;
 
 const SelectEstablishment: React.FC = () => {
-  const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishments, allEstablishmentsIncludingScheduled, loading: sessionLoading, refreshEstablishments } = useSession();
+  const { session, profile, selectedEstablishmentId, setSelectedEstablishmentId, allEstablishmentsIncludingScheduled, loading: sessionLoading, refreshEstablishments } = useSession();
   const navigate = useNavigate();
   const [newEstablishmentName, setNewEstablishmentName] = useState('');
   const [selectedSections, setSelectedSections] = useState<string[]>(['Кухня']); // Новое состояние для выбранных разделов
