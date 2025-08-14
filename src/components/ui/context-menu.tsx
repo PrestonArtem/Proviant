@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
-import { Check, Dot } from "lucide-react"; // Изменено: DotFilledIcon на Dot
+import { Check, Dot } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -134,6 +134,14 @@ function ContextMenuShortcut({
   );
 }
 ContextMenuShortcut.displayName = "ContextMenuShortcut";
+
+// Добавляем отсутствующие экспорты
+const ContextMenuGroup = ContextMenuPrimitive.Group;
+const ContextMenuPortal = ContextMenuPrimitive.Portal;
+const ContextMenuSub = ContextMenuPrimitive.Sub;
+const ContextMenuSubContent = ContextMenuPrimitive.SubContent;
+const ContextMenuSubTrigger = ContextMenuPrimitive.SubTrigger;
+const ContextMenuRadioGroup = ContextMenuPrimitive.RadioGroup;
 
 export {
   ContextMenu,

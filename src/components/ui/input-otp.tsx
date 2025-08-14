@@ -33,20 +33,20 @@ const InputOTPSlot = React.forwardRef<
   React.ComponentPropsWithoutRef<"div"> & { index: number }
 >(({ index, className, ...props }, ref) => {
   const inputOTPContext = React.useContext(OTPInputContext);
-  const { char, has  } = inputOTPContext.slots[index];
+  const { char, isActive  } = inputOTPContext.slots[index]; // Исправлено: 'has' на 'isActive'
 
   return (
     <div
       ref={ref}
       className={cn(
         "relative flex h-9 w-9 items-center justify-center border-y border-r border-input text-sm shadow-sm transition-all first:rounded-l-md first:border-l last:rounded-r-md",
-        has && "ring-1 ring-ring",
+        isActive && "ring-1 ring-ring", // Используем isActive
         className,
       )}
       {...props}
     >
       {char}
-      {has && (
+      {isActive && ( // Используем isActive
         <span className="absolute flex h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground top-1/2 left-1/2" />
       )}
     </div>

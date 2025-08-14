@@ -1,6 +1,7 @@
 import * as React from "react";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
+  type EmblaOptionsType, // Импортируем EmblaOptionsType
 } from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -14,6 +15,7 @@ type CarouselContextProps = {
   scrollPrev: () => void;
   canScrollPrev: boolean;
   canScrollNext: boolean;
+  orientation?: "horizontal" | "vertical"; // Добавлено свойство orientation
 } & React.ComponentPropsWithoutRef<"div">;
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
@@ -29,7 +31,7 @@ function useCarousel() {
 }
 
 type CarouselProps = {
-  opts?: React.ComponentProps<typeof useEmblaCarousel>[0];
+  opts?: EmblaOptionsType; // Исправлено: используем EmblaOptionsType
   orientation?: "horizontal" | "vertical";
   setApi?: (api: UseEmblaCarouselType[1]) => void;
 } & React.ComponentPropsWithoutRef<"div">;

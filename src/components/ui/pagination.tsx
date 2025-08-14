@@ -66,7 +66,7 @@ function PaginationPrevious({
   return (
     <PaginationLink
       aria-label="Go to previous page"
-      size="default"
+      // size="default" // Удалено: этот пропс не поддерживается для <a>
       className={cn("gap-1 pl-2.5", className)}
       {...props}
     >
@@ -84,7 +84,7 @@ function PaginationNext({
   return (
     <PaginationLink
       aria-label="Go to next page"
-      size="default"
+      // size="default" // Удалено: этот пропс не поддерживается для <a>
       className={cn("gap-1 pr-2.5", className)}
       {...props}
     >
