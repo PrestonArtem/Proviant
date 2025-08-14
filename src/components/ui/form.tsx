@@ -25,16 +25,16 @@ const FormFieldContext = React.createContext<FormFieldContextValue | undefined>(
   undefined,
 );
 
-function FormField<
+const FormField = <
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->({ ...props }: ControllerProps<TFieldValues, TName>) {
+>({ ...props }: ControllerProps<TFieldValues, TName>) => {
   return (
     <FormFieldContext.Provider value={{ name: props.name }}>
       <Controller {...props} />
     </FormFieldContext.Provider>
   );
-}
+};
 
 function useFormField() {
   const fieldContext = React.useContext(FormFieldContext);
@@ -68,7 +68,7 @@ const FormItemContext = React.createContext<FormItemContextValue | undefined>(
 );
 
 const FormItem = React.forwardRef<
-  HTMLDivElement,
+  HTMLDivSlement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
   const id = React.useId();
@@ -170,4 +170,5 @@ export {
   FormControl,
   FormDescription,
   FormMessage,
+  FormField,
 };
