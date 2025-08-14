@@ -7,10 +7,15 @@ export default defineConfig(() => ({
     host: "::",
     port: 8080,
   },
-  plugins: [react()], // Удален dyadComponentTagger()
+  plugins: [react()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: { // Добавляем или обновляем секцию build
+    outDir: 'dist', // Явно указываем, что выходная директория должна быть 'dist'
+    emptyOutDir: true, // Очищать выходную директорию перед каждой сборкой
+  },
+  base: '/', // Устанавливаем базовый путь для приложения, важно для развертывания
 }));
